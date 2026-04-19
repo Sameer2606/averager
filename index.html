@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bhoomi GPS">
+<meta name="theme-color" content="#1e4620">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231e4620'/%3E%3Cpath d='M90 40c-18 0-33 14-33 33 0 25 33 67 33 67s33-42 33-67c0-19-15-33-33-33zm0 46a13 13 0 1 1 0-26 13 13 0 0 1 0 26z' fill='%23f4f1ea'/%3E%3C/svg%3E">
+<title>Bhoomi GPS</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --green:   #1e4620;
+    --green2:  #2a6b2d;
+    --cream:   #f4f1ea;
+    --earth:   #6b4f2c;
+    --accent:  #d97706;
+    --danger:  #9a2e2e;
+    --muted:   #6b6255;
+    --line:    #d9d4c7;
+    --shadow:  0 1px 3px rgba(0,0,0,.08);
+  }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: var(--cream);
+    color: #1a1a1a;
+    -webkit-font-smoothing: antialiased;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .app { max-width: 600px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+  header {
+    padding: 14px 16px 10px;
+    background: var(--green);
+    color: var(--cream);
+    border-bottom: 1px solid rgba(0,0,0,.1);
+  }
+  header h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .2px; }
+  header .sub { font-size: 11px; opacity: .75; margin-top: 2px; }
+
+  /* View container */
+  .views { flex: 1; position: relative; }
+  .view { position: absolute; inset: 0; padding: 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .view[hidden] { display: none; }
+
+  /* Buttons */
+  .btn {
+    display: block; width: 100%;
+    padding: 16px; border-radius: 14px;
+    border: none;
+    font-size: 16px; font-weight: 600;
+    cursor: pointer;
+    transition: transform .08s ease, opacity .15s;
+    box-shadow: var(--shadow);
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--green); color: var(--cream); padding: 22px; font-size: 18px; }
+  .btn-secondary { background: #fff; color: var(--green); border: 1px solid var(--line); }
+  .btn-danger { background: #fff; color: var(--danger); border: 1px solid var(--line); }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .btn + .btn { margin-top: 10px; }
+  .btn .sub { display: block; font-size: 11px; font-weight: 400; opacity: .75; margin-top: 3px; }
+  .btn .mar { color: rgba(244,241,234,.65); font-style: italic; font-weight: 400; font-size: 11px; margin-top: 2px; display: block; }
+  .btn-secondary .mar { color: var(--muted); }
+
+  /* Waypoint list */
+  .list { margin-top: 18px; }
+  .list-label {
+    font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); margin: 0 6px 8px 6px; font-weight: 600;
+  }
+  .wp {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    cursor: pointer;
+    transition: transform .08s;
+  }
+  .wp:active { transform: scale(0.99); background: #faf7ef; }
+  .wp .name { font-weight: 600; font-size: 15px; }
+  .wp .coord { font-size: 11px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .wp .acc-pill {
+    padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    background: #eef4ec; color: var(--green2); white-space: nowrap;
+  }
+  .wp .acc-pill.warn { background: #fdf1d9; color: #8a5a00; }
+  .wp .acc-pill.bad  { background: #fae1e1; color: var(--danger); }
+  .empty {
+    text-align: center; color: var(--muted); padding: 40px 20px;
+    border: 1.5px dashed var(--line); border-radius: 16px; margin-top: 16px;
+    font-size: 13px;
+  }
+  .empty .big { font-size: 32px; margin-bottom: 8px; }
+
+  /* Averaging view */
+  .av-wrap { display: flex; flex-direction: column; gap: 14px; }
+  .name-bar {
+    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 16px; text-align: center;
+  }
+  .name-bar .label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .name-bar .name { font-size: 22px; font-weight: 700; color: var(--green); }
+
+  .progress-card {
+    background: var(--green); color: var(--cream);
+    border-radius: 18px; padding: 22px 18px;
+    text-align: center;
+  }
+  .progress-card .tick { font-size: 54px; font-weight: 200; font-variant-numeric: tabular-nums; letter-spacing: -2px; line-height: 1; }
+  .progress-card .tick span { font-size: 18px; opacity: .7; font-weight: 400; }
+  .progress-card .status { margin-top: 6px; font-size: 13px; opacity: .85; }
+  .progress-bar {
+    height: 6px; background: rgba(244,241,234,.2); border-radius: 99px;
+    overflow: hidden; margin-top: 14px;
+  }
+  .progress-bar .fill {
+    height: 100%; background: var(--cream);
+    transition: width .3s ease;
+    border-radius: 99px;
+  }
+  .progress-card.done { background: #174c1a; }
+  .progress-card.done .status { color: #a4d7a8; }
+
+  .metric-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .metric {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .metric.full { grid-column: span 2; }
+  .metric .label { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; font-weight: 600; }
+  .metric .value { font-size: 17px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .metric .mar { font-size: 10px; color: var(--muted); font-style: italic; margin-top: 2px; }
+
+  .acc-good  { color: var(--green2); }
+  .acc-warn  { color: #b97300; }
+  .acc-bad   { color: var(--danger); }
+
+  /* Detail view */
+  .detail-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px; margin-bottom: 16px;
+  }
+  .detail-card .name { font-size: 22px; font-weight: 700; color: var(--green); margin-bottom: 10px; }
+  .detail-row {
+    display: flex; justify-content: space-between; padding: 8px 0;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .detail-row .k { color: var(--muted); }
+  .detail-row .v { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .detail-row:first-child { border-top: none; }
+
+  /* Dialog overlay */
+  .dialog-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: flex; align-items: flex-end; justify-content: center;
+    z-index: 100;
+    animation: fadeIn .2s;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .dialog {
+    background: var(--cream);
+    width: 100%; max-width: 600px;
+    border-radius: 18px 18px 0 0;
+    padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
+    animation: slideUp .25s;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .dialog h2 { margin: 0 0 4px; font-size: 18px; color: var(--green); }
+  .dialog .msg { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .dialog input {
+    width: 100%; padding: 14px; font-size: 17px;
+    border: 1.5px solid var(--line); border-radius: 10px;
+    background: #fff;
+    font-family: inherit;
+    text-align: center; font-weight: 600; color: var(--green);
+    margin-bottom: 14px;
+  }
+  .dialog input:focus { outline: none; border-color: var(--green); }
+  .dialog-buttons { display: flex; flex-direction: column; gap: 8px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%;
+    transform: translateX(-50%);
+    background: #222; color: #fff;
+    padding: 10px 18px; border-radius: 999px;
+    font-size: 13px; z-index: 200;
+    animation: toastIn .25s, toastOut .25s 2s forwards;
+  }
+  @keyframes toastIn { from { transform: translate(-50%, 20px); opacity: 0; } }
+  @keyframes toastOut { to { transform: translate(-50%, 20px); opacity: 0; } }
+
+  /* Permission card (first run) */
+  .perm {
+    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px; text-align: center;
+  }
+  .perm .emoji { font-size: 38px; }
+  .perm h2 { margin: 8px 0 4px; font-size: 18px; color: var(--green); }
+  .perm p { font-size: 13px; color: var(--muted); line-height: 1.4; margin: 0 0 14px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header>
+    <h1>Bhoomi GPS</h1>
+    <div class="sub">60-second GPS averaging · सरासरी GPS</div>
+  </header>
+
+  <div class="views">
+
+    <!-- ================ HOME ================ -->
+    <div class="view" id="view-home">
+      <button class="btn btn-primary" id="btn-new">
+        + NEW WAYPOINT
+        <span class="mar">नवीन बिंदू · ६० सेकंद सरासरी</span>
+      </button>
+
+      <div class="btn-row" id="actions-row">
+        <button class="btn btn-secondary" id="btn-export">
+          📤 Export
+          <span class="sub">Share waypoints</span>
+        </button>
+        <button class="btn btn-danger" id="btn-clear">
+          🗑 Clear all
+          <span class="sub">Delete all</span>
+        </button>
+      </div>
+
+      <div class="list" id="list-container">
+        <div class="list-label" id="list-label">Saved waypoints</div>
+        <div id="list"></div>
+      </div>
+    </div>
+
+    <!-- ================ AVERAGING ================ -->
+    <div class="view" id="view-averaging" hidden>
+      <div class="av-wrap">
+        <div class="name-bar">
+          <div class="label">Averaging / सरासरी</div>
+          <div class="name" id="av-name">—</div>
+        </div>
+
+        <div class="progress-card" id="av-progress">
+          <div class="tick"><span id="av-elapsed">0</span><span>/60s</span></div>
+          <div class="status" id="av-status">Waiting for GPS signal…</div>
+          <div class="progress-bar"><div class="fill" id="av-fill" style="width:0%"></div></div>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric full">
+            <div class="label">Accuracy / अचूकता</div>
+            <div class="value" id="av-acc">—</div>
+            <div class="mar" id="av-acc-hint">Lower is better. अचूकता जास्त चांगली.</div>
+          </div>
+
+          <div class="metric">
+            <div class="label">Latitude</div>
+            <div class="value" id="av-lat">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Longitude</div>
+            <div class="value" id="av-lon">—</div>
+          </div>
+
+          <div class="metric">
+            <div class="label">Elevation</div>
+            <div class="value" id="av-alt">—</div>
+          </div>
+          <div class="metric">
+            <div class="label">Samples</div>
+            <div class="value" id="av-samples">0</div>
+          </div>
+
+          <div class="metric full">
+            <div class="label">Jitter (1σ)</div>
+            <div class="value" id="av-jitter">—</div>
+            <div class="mar">Below 5m is good. ५ मीटरपेक्षा कमी चांगले.</div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="btn-save" hidden>
+          ✓ SAVE THIS POINT
+          <span class="mar">हा बिंदू सेव्ह करा</span>
+        </button>
+
+        <button class="btn btn-secondary" id="btn-stop-save">
+          ✓ Stop & save now
+          <span class="sub">Finish early · लवकर थांबा</span>
+        </button>
+
+        <button class="btn btn-danger" id="btn-cancel">
+          ✗ Cancel
+        </button>
+      </div>
+    </div>
+
+    <!-- ================ DETAIL ================ -->
+    <div class="view" id="view-detail" hidden>
+      <div class="detail-card">
+        <div class="name" id="d-name">—</div>
+        <div class="detail-row"><span class="k">Latitude</span><span class="v" id="d-lat">—</span></div>
+        <div class="detail-row"><span class="k">Longitude</span><span class="v" id="d-lon">—</span></div>
+        <div class="detail-row"><span class="k">Elevation</span><span class="v" id="d-alt">—</span></div>
+        <div class="detail-row"><span class="k">Mean accuracy</span><span class="v" id="d-acc">—</span></div>
+        <div class="detail-row"><span class="k">Samples</span><span class="v" id="d-samples">—</span></div>
+        <div class="detail-row"><span class="k">Saved</span><span class="v" id="d-when">—</span></div>
+      </div>
+
+      <button class="btn btn-primary" id="btn-d-share">
+        📤 Share this point
+        <span class="mar">हा बिंदू शेअर करा</span>
+      </button>
+      <button class="btn btn-secondary" id="btn-d-copy">
+        📋 Copy lat, lon
+        <span class="sub">For pasting into maps</span>
+      </button>
+      <button class="btn btn-danger" id="btn-d-delete">
+        🗑 Delete
+      </button>
+      <button class="btn btn-secondary" id="btn-d-back">
+        ← Back
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(() => {
+  // ============================================================
+  // STATE
+  // ============================================================
+  const LS_KEY = "bhoomi-waypoints-v1";
+  const TOTAL_SECONDS = 60;
+
+  let waypoints = loadWaypoints();
+  let activeDetailId = null;
+
+  // Averaging state
+  let samples = [];
+  let startedAt = null;
+  let finishedAt = null;
+  let elapsedSeconds = 0;
+  let isComplete = false;
+  let watchId = null;
+  let tickHandle = null;
+  let currentName = "";
+
+  // ============================================================
+  // UTILS
+  // ============================================================
+  function loadWaypoints() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+  function saveWaypoints() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(waypoints)); } catch (e) {}
+  }
+  function uuid() {
+    return (crypto.randomUUID && crypto.randomUUID()) ||
+      "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+        const r = Math.random()*16|0, v = c==="x" ? r : (r&0x3|0x8);
+        return v.toString(16);
+      });
+  }
+  function fmt6(n) { return (n == null || isNaN(n)) ? "—" : (+n).toFixed(6); }
+  function fmt1(n) { return (n == null || isNaN(n)) ? "—" : (+n).toFixed(1); }
+  function fmtDateTime(iso) {
+    try { return new Date(iso).toLocaleString(); } catch (e) { return iso; }
+  }
+  function csvEscape(s) {
+    s = String(s ?? "");
+    return /[,"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+  function xmlEscape(s) {
+    return String(s ?? "").replace(/[<>&'"]/g, c => (
+      { "<":"&lt;",">":"&gt;","&":"&amp;","'":"&apos;",'"':"&quot;"}[c]
+    ));
+  }
+  function haptic() {
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch(e){}
+  }
+  function toast(msg) {
+    const t = document.createElement("div");
+    t.className = "toast"; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2300);
+  }
+  function show(id) {
+    for (const v of document.querySelectorAll(".view")) v.hidden = true;
+    document.getElementById(id).hidden = false;
+  }
+  function weightedMean(arr, key) {
+    if (!arr.length) return NaN;
+    let ws = 0, wsum = 0;
+    for (const s of arr) {
+      const w = 1 / Math.max(1, s.acc);
+      ws += s[key] * w; wsum += w;
+    }
+    return wsum > 0 ? ws / wsum : NaN;
+  }
+  function meanOf(arr, key) {
+    if (!arr.length) return NaN;
+    let s = 0; for (const x of arr) s += x[key];
+    return s / arr.length;
+  }
+  function stddev(arr, key, mu) {
+    if (arr.length < 2) return NaN;
+    let s = 0; for (const x of arr) s += (x[key] - mu) ** 2;
+    return Math.sqrt(s / (arr.length - 1));
+  }
+  function accClass(acc) {
+    if (acc == null || isNaN(acc)) return "";
+    if (acc <= 5)  return "acc-good";
+    if (acc <= 15) return "acc-warn";
+    return "acc-bad";
+  }
+  function pillClass(acc) {
+    if (acc == null || isNaN(acc)) return "";
+    if (acc <= 5)  return "";
+    if (acc <= 15) return "warn";
+    return "bad";
+  }
+  function suggestNextName() {
+    if (!waypoints.length) return "GCP-1";
+    const last = waypoints[waypoints.length - 1].name;
+    const m = last.match(/^(.*?)(\d+)$/);
+    if (m) return m[1] + (parseInt(m[2], 10) + 1);
+    return last + "-2";
+  }
+
+  // ============================================================
+  // HOME VIEW
+  // ============================================================
+  function renderHome() {
+    const list = document.getElementById("list");
+    const label = document.getElementById("list-label");
+    list.innerHTML = "";
+    if (!waypoints.length) {
+      label.style.display = "none";
+      list.innerHTML = `
+        <div class="empty">
+          <div class="big">📍</div>
+          No waypoints saved yet.<br>
+          <span style="color:var(--green);font-weight:600">Tap + NEW WAYPOINT to start.</span>
+          <div style="margin-top:6px;font-style:italic;font-size:12px">अद्याप बिंदू सेव्ह नाही.</div>
+        </div>`;
+      return;
+    }
+    label.style.display = "block";
+    label.textContent = `Saved waypoints · सेव्ह केलेले  (${waypoints.length})`;
+    for (const w of waypoints) {
+      const el = document.createElement("div");
+      el.className = "wp";
+      el.innerHTML = `
+        <div>
+          <div class="name">${escapeHtml(w.name)}</div>
+          <div class="coord">${fmt6(w.latitude)}, ${fmt6(w.longitude)}</div>
+        </div>
+        <div class="acc-pill ${pillClass(w.meanAccuracy)}">± ${fmt1(w.meanAccuracy)} m</div>`;
+      el.onclick = () => openDetail(w.id);
+      list.appendChild(el);
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  // ============================================================
+  // NAME DIALOG
+  // ============================================================
+  function promptName() {
+    return new Promise(resolve => {
+      const wrap = document.createElement("div");
+      wrap.className = "dialog-backdrop";
+      wrap.innerHTML = `
+        <div class="dialog" role="dialog">
+          <h2>New waypoint</h2>
+          <div class="msg">नवीन बिंदू — name it (e.g. GCP-1, STAKE-12)</div>
+          <input id="dlg-input" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" value="${suggestNextName()}">
+          <div class="dialog-buttons">
+            <button class="btn btn-primary" id="dlg-ok">Start 60-sec averaging</button>
+            <button class="btn btn-secondary" id="dlg-cancel">Cancel</button>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      const input = wrap.querySelector("#dlg-input");
+      setTimeout(() => { input.focus(); input.select(); }, 50);
+      wrap.querySelector("#dlg-ok").onclick = () => {
+        const name = input.value.trim();
+        wrap.remove();
+        resolve(name || null);
+      };
+      wrap.querySelector("#dlg-cancel").onclick = () => { wrap.remove(); resolve(null); };
+      input.addEventListener("keydown", e => {
+        if (e.key === "Enter") { wrap.querySelector("#dlg-ok").click(); }
+      });
+    });
+  }
+
+  function confirmDialog(title, msg, okLabel = "OK", danger = false) {
+    return new Promise(resolve => {
+      const wrap = document.createElement("div");
+      wrap.className = "dialog-backdrop";
+      wrap.innerHTML = `
+        <div class="dialog" role="dialog">
+          <h2>${escapeHtml(title)}</h2>
+          <div class="msg">${escapeHtml(msg)}</div>
+          <div class="dialog-buttons">
+            <button class="btn ${danger ? "btn-danger" : "btn-primary"}" id="dlg-ok">${escapeHtml(okLabel)}</button>
+            <button class="btn btn-secondary" id="dlg-cancel">Cancel</button>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      wrap.querySelector("#dlg-ok").onclick     = () => { wrap.remove(); resolve(true); };
+      wrap.querySelector("#dlg-cancel").onclick = () => { wrap.remove(); resolve(false); };
+    });
+  }
+
+  function chooseExport() {
+    return new Promise(resolve => {
+      const wrap = document.createElement("div");
+      wrap.className = "dialog-backdrop";
+      wrap.innerHTML = `
+        <div class="dialog" role="dialog">
+          <h2>Export / शेअर</h2>
+          <div class="msg">Pick a format</div>
+          <div class="dialog-buttons">
+            <button class="btn btn-primary"   data-c="text">💬 WhatsApp text</button>
+            <button class="btn btn-secondary" data-c="csv">📄 CSV file</button>
+            <button class="btn btn-secondary" data-c="kml">🗺 KML file (Google Earth)</button>
+            <button class="btn btn-secondary" data-c="all">📎 All three</button>
+            <button class="btn btn-danger"    data-c="cancel">Cancel</button>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+      wrap.querySelectorAll("button").forEach(b => {
+        b.onclick = () => { wrap.remove(); resolve(b.dataset.c); };
+      });
+    });
+  }
+
+  // ============================================================
+  // AVERAGING FLOW
+  // ============================================================
+  async function startNewWaypoint() {
+    const name = await promptName();
+    if (!name) return;
+    currentName = name;
+    samples = [];
+    startedAt = new Date().toISOString();
+    finishedAt = null;
+    elapsedSeconds = 0;
+    isComplete = false;
+    document.getElementById("av-name").textContent = name;
+    document.getElementById("btn-save").hidden = true;
+    document.getElementById("btn-stop-save").hidden = false;
+    show("view-averaging");
+    updateAveragingUI();
+    startGPS();
+    startTicker();
+  }
+
+  function startGPS() {
+    if (!navigator.geolocation) {
+      toast("This browser has no GPS support.");
+      return;
+    }
+    try {
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          if (isComplete) return;
+          const c = pos.coords;
+          if (c.accuracy == null || c.accuracy <= 0) return;
+          samples.push({
+            lat: c.latitude,
+            lon: c.longitude,
+            alt: (c.altitude == null ? 0 : c.altitude),
+            acc: c.accuracy,
+            t: Date.now(),
+          });
+          updateAveragingUI();
+        },
+        err => {
+          document.getElementById("av-status").textContent =
+            "GPS error: " + (err.message || "unknown");
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 }
+      );
+    } catch (e) {
+      toast("GPS start failed.");
+    }
+  }
+
+  function stopGPS() {
+    if (watchId != null) {
+      try { navigator.geolocation.clearWatch(watchId); } catch(e){}
+      watchId = null;
+    }
+  }
+
+  function startTicker() {
+    const startMs = Date.now();
+    tickHandle = setInterval(() => {
+      if (isComplete) return;
+      elapsedSeconds = Math.min(TOTAL_SECONDS, Math.floor((Date.now() - startMs) / 1000));
+      updateAveragingUI();
+      if (elapsedSeconds >= TOTAL_SECONDS) {
+        completeAveraging();
+      }
+    }, 250);
+  }
+
+  function stopTicker() {
+    if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
+  }
+
+  function completeAveraging() {
+    if (isComplete) return;
+    isComplete = true;
+    finishedAt = new Date().toISOString();
+    stopGPS();
+    stopTicker();
+    haptic();
+    const card = document.getElementById("av-progress");
+    card.classList.add("done");
+    document.getElementById("av-status").textContent = "✓ Complete — tap SAVE THIS POINT · पूर्ण";
+    document.getElementById("btn-save").hidden = false;
+    document.getElementById("btn-stop-save").hidden = true;
+    updateAveragingUI();
+  }
+
+  function updateAveragingUI() {
+    document.getElementById("av-elapsed").textContent = elapsedSeconds;
+    document.getElementById("av-fill").style.width = ((elapsedSeconds / TOTAL_SECONDS) * 100) + "%";
+    document.getElementById("av-samples").textContent = samples.length;
+
+    if (!isComplete) {
+      document.getElementById("av-status").textContent =
+        samples.length === 0
+          ? "Waiting for GPS signal… सिग्नलची वाट पहा"
+          : `Collecting samples (${TOTAL_SECONDS - elapsedSeconds}s left)`;
+    }
+
+    if (samples.length === 0) {
+      ["av-acc","av-lat","av-lon","av-alt","av-jitter"].forEach(id => {
+        document.getElementById(id).textContent = "—";
+      });
+      return;
+    }
+
+    const wLat = weightedMean(samples, "lat");
+    const wLon = weightedMean(samples, "lon");
+    const wAlt = weightedMean(samples, "alt");
+    const mAcc = meanOf(samples, "acc");
+    const muLat = meanOf(samples, "lat");
+    const muLon = meanOf(samples, "lon");
+    const sdLat = stddev(samples, "lat", muLat);
+    const sdLon = stddev(samples, "lon", muLon);
+
+    const accEl = document.getElementById("av-acc");
+    accEl.textContent = `± ${fmt1(mAcc)} m`;
+    accEl.className = "value " + accClass(mAcc);
+    document.getElementById("av-acc-hint").textContent =
+      mAcc <= 5  ? "Good signal. चांगला सिग्नल." :
+      mAcc <= 15 ? "OK. Wait for it to settle. थांबा." :
+                   "Weak signal. Open sky needed. मोकळी जागा.";
+
+    document.getElementById("av-lat").textContent = fmt6(wLat);
+    document.getElementById("av-lon").textContent = fmt6(wLon);
+    document.getElementById("av-alt").textContent = fmt1(wAlt) + " m";
+
+    if (!isNaN(sdLat) && !isNaN(sdLon) && !isNaN(wLat)) {
+      const mPerDegLat = 111320;
+      const mPerDegLon = 111320 * Math.cos(wLat * Math.PI / 180);
+      const jitLat = sdLat * mPerDegLat;
+      const jitLon = sdLon * mPerDegLon;
+      document.getElementById("av-jitter").textContent =
+        `± ${fmt1(jitLat)} m N/S · ± ${fmt1(jitLon)} m E/W`;
+    } else {
+      document.getElementById("av-jitter").textContent = "—";
+    }
+  }
+
+  function saveCurrent() {
+    if (!samples.length) { toast("No GPS signal. Cannot save."); return; }
+    const wLat = weightedMean(samples, "lat");
+    const wLon = weightedMean(samples, "lon");
+    const wAlt = weightedMean(samples, "alt");
+    const mAcc = meanOf(samples, "acc");
+    const muLat = meanOf(samples, "lat");
+    const muLon = meanOf(samples, "lon");
+    const sdLat = stddev(samples, "lat", muLat);
+    const sdLon = stddev(samples, "lon", muLon);
+    const wp = {
+      id: uuid(),
+      name: currentName,
+      latitude: wLat,
+      longitude: wLon,
+      elevation: wAlt,
+      meanAccuracy: mAcc,
+      samples: samples.length,
+      stdDevLatDeg: sdLat || 0,
+      stdDevLonDeg: sdLon || 0,
+      startedAt,
+      finishedAt: finishedAt || new Date().toISOString(),
+    };
+    waypoints.push(wp);
+    saveWaypoints();
+    haptic();
+    toast(`Saved ✓ ${currentName}`);
+    endAveraging();
+    renderHome();
+    show("view-home");
+  }
+
+  function cancelAveraging() {
+    endAveraging();
+    show("view-home");
+  }
+
+  function endAveraging() {
+    isComplete = true;
+    stopGPS();
+    stopTicker();
+    document.getElementById("av-progress").classList.remove("done");
+  }
+
+  // ============================================================
+  // DETAIL VIEW
+  // ============================================================
+  function openDetail(id) {
+    const w = waypoints.find(x => x.id === id);
+    if (!w) return;
+    activeDetailId = id;
+    document.getElementById("d-name").textContent    = w.name;
+    document.getElementById("d-lat").textContent     = fmt6(w.latitude);
+    document.getElementById("d-lon").textContent     = fmt6(w.longitude);
+    document.getElementById("d-alt").textContent     = fmt1(w.elevation) + " m";
+    document.getElementById("d-acc").textContent     = "± " + fmt1(w.meanAccuracy) + " m";
+    document.getElementById("d-samples").textContent = w.samples;
+    document.getElementById("d-when").textContent    = fmtDateTime(w.finishedAt);
+    show("view-detail");
+  }
+
+  async function deleteActive() {
+    const w = waypoints.find(x => x.id === activeDetailId);
+    if (!w) return;
+    if (await confirmDialog("Delete?", `Remove ${w.name}?`, "Delete", true)) {
+      waypoints = waypoints.filter(x => x.id !== activeDetailId);
+      saveWaypoints();
+      toast("Deleted");
+      renderHome();
+      show("view-home");
+    }
+  }
+
+  // ============================================================
+  // EXPORT
+  // ============================================================
+  function toCSV(list) {
+    const header = "name,latitude,longitude,elevation_m,mean_accuracy_m,samples,stddev_lat_deg,stddev_lon_deg,started_utc,finished_utc";
+    const rows = list.map(w => [
+      csvEscape(w.name),
+      fmt6(w.latitude),
+      fmt6(w.longitude),
+      fmt1(w.elevation),
+      fmt1(w.meanAccuracy),
+      w.samples,
+      (w.stdDevLatDeg ?? ""),
+      (w.stdDevLonDeg ?? ""),
+      w.startedAt,
+      w.finishedAt,
+    ].join(","));
+    return [header, ...rows].join("\n");
+  }
+
+  function toKML(list) {
+    const placemarks = list.map(w => `
+    <Placemark>
+      <name>${xmlEscape(w.name)}</name>
+      <description><![CDATA[samples: ${w.samples}
+mean accuracy: ± ${fmt1(w.meanAccuracy)} m
+elevation: ${fmt1(w.elevation)} m
+finished: ${w.finishedAt}]]></description>
+      <Point><coordinates>${fmt6(w.longitude)},${fmt6(w.latitude)},${fmt1(w.elevation)}</coordinates></Point>
+    </Placemark>`).join("\n");
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Bhoomi Waypoints</name>
+    <description>GPS-averaged waypoints</description>${placemarks}
+  </Document>
+</kml>`;
+  }
+
+  function toWhatsAppText(list) {
+    const lines = ["*Bhoomi waypoints*", ""];
+    for (const w of list) {
+      lines.push(`• ${w.name}`);
+      lines.push(`   lat: ${fmt6(w.latitude)}`);
+      lines.push(`   lon: ${fmt6(w.longitude)}`);
+      lines.push(`   elev: ${fmt1(w.elevation)} m`);
+      lines.push(`   acc: ± ${fmt1(w.meanAccuracy)} m  (${w.samples} samples)`);
+      lines.push("");
+    }
+    lines.push(`Total: ${list.length} waypoints`);
+    lines.push(`Exported: ${new Date().toLocaleString()}`);
+    return lines.join("\n");
+  }
+
+  async function shareOrDownload(files, text) {
+    // Prefer Web Share API with files (works in iOS Safari 15+)
+    if (files && files.length && navigator.canShare && navigator.canShare({ files })) {
+      try {
+        await navigator.share({ files, title: "Bhoomi waypoints", text });
+        return;
+      } catch (e) { /* user cancelled or unsupported */ }
+    }
+    // Fallback: text-only share
+    if (text && navigator.share) {
+      try {
+        await navigator.share({ title: "Bhoomi waypoints", text });
+        return;
+      } catch (e) { /* user cancelled */ }
+    }
+    // Final fallback: download files
+    if (files && files.length) {
+      for (const f of files) downloadBlob(f, f.name);
+    } else if (text) {
+      downloadBlob(new Blob([text], { type: "text/plain" }), "bhoomi-waypoints.txt");
+    }
+  }
+
+  function downloadBlob(blob, filename) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  async function doExport(list) {
+    if (!list.length) { toast("Nothing to export"); return; }
+    const choice = await chooseExport();
+    if (!choice || choice === "cancel") return;
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const csv = toCSV(list);
+    const kml = toKML(list);
+    const txt = toWhatsAppText(list);
+    const csvFile = new File([csv], `bhoomi-waypoints-${stamp}.csv`, { type: "text/csv" });
+    const kmlFile = new File([kml], `bhoomi-waypoints-${stamp}.kml`, { type: "application/vnd.google-earth.kml+xml" });
+    if (choice === "text") await shareOrDownload([], txt);
+    else if (choice === "csv") await shareOrDownload([csvFile], txt);
+    else if (choice === "kml") await shareOrDownload([kmlFile], txt);
+    else if (choice === "all") await shareOrDownload([csvFile, kmlFile], txt);
+  }
+
+  // ============================================================
+  // EVENT BINDINGS
+  // ============================================================
+  document.getElementById("btn-new").onclick       = startNewWaypoint;
+  document.getElementById("btn-save").onclick      = saveCurrent;
+  document.getElementById("btn-stop-save").onclick = () => {
+    if (samples.length === 0) { toast("No GPS signal yet"); return; }
+    completeAveraging();
+    saveCurrent();
+  };
+  document.getElementById("btn-cancel").onclick    = cancelAveraging;
+  document.getElementById("btn-export").onclick    = () => doExport(waypoints);
+  document.getElementById("btn-clear").onclick     = async () => {
+    if (!waypoints.length) { toast("Nothing to clear"); return; }
+    if (await confirmDialog("Clear all?", `Delete all ${waypoints.length} waypoints? This cannot be undone.`, "Delete all", true)) {
+      waypoints = [];
+      saveWaypoints();
+      renderHome();
+      toast("Cleared");
+    }
+  };
+
+  document.getElementById("btn-d-share").onclick = () => {
+    const w = waypoints.find(x => x.id === activeDetailId);
+    if (w) doExport([w]);
+  };
+  document.getElementById("btn-d-copy").onclick = async () => {
+    const w = waypoints.find(x => x.id === activeDetailId);
+    if (!w) return;
+    const text = `${fmt6(w.latitude)}, ${fmt6(w.longitude)}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Copied to clipboard");
+    } catch (e) {
+      // Fallback for non-secure contexts
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
+      toast("Copied");
+    }
+  };
+  document.getElementById("btn-d-delete").onclick = deleteActive;
+  document.getElementById("btn-d-back").onclick   = () => { show("view-home"); };
+
+  // Keep the screen awake during averaging (best-effort)
+  let wakeLock = null;
+  async function requestWake() {
+    try {
+      if ("wakeLock" in navigator) {
+        wakeLock = await navigator.wakeLock.request("screen");
+      }
+    } catch(e) {}
+  }
+  function releaseWake() {
+    try { wakeLock && wakeLock.release(); wakeLock = null; } catch(e) {}
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !isComplete && watchId != null) {
+      requestWake();
+    }
+  });
+  const origStart = startNewWaypoint;
+  // wrap to request wake lock when averaging starts
+  startNewWaypoint = async function() {
+    await origStart();
+    requestWake();
+  };
+  // Rebind after wrap
+  document.getElementById("btn-new").onclick = startNewWaypoint;
+
+  const origSave = saveCurrent;
+  saveCurrent = function() { releaseWake(); origSave(); };
+  document.getElementById("btn-save").onclick = saveCurrent;
+
+  const origCancel = cancelAveraging;
+  cancelAveraging = function() { releaseWake(); origCancel(); };
+  document.getElementById("btn-cancel").onclick = cancelAveraging;
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  renderHome();
+  show("view-home");
+})();
+</script>
+</body>
+</html>
