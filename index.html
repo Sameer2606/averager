@@ -7,7 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bhoomi GPS">
-<meta name="theme-color" content="#1e4620">
+<meta name="theme-color" content="#1e4620" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1f0e" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231e4620'/%3E%3Cpath d='M90 40c-18 0-33 14-33 33 0 25 33 67 33 67s33-42 33-67c0-19-15-33-33-33zm0 46a13 13 0 1 1 0-26 13 13 0 0 1 0 26z' fill='%23f4f1ea'/%3E%3C/svg%3E">
 <title>Bhoomi GPS</title>
 <style>
@@ -16,18 +17,47 @@
     --green:   #1e4620;
     --green2:  #2a6b2d;
     --cream:   #f4f1ea;
+    --bg:      #f4f1ea;
+    --surface: #ffffff;
+    --text:    #1a1a1a;
     --earth:   #6b4f2c;
     --accent:  #d97706;
     --danger:  #9a2e2e;
     --muted:   #6b6255;
     --line:    #d9d4c7;
+    --pill-ok-bg: #eef4ec;
+    --pill-ok-fg: #2a6b2d;
+    --pill-warn-bg: #fdf1d9;
+    --pill-warn-fg: #8a5a00;
+    --pill-bad-bg: #fae1e1;
+    --pill-bad-fg: #9a2e2e;
     --shadow:  0 1px 3px rgba(0,0,0,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --green:   #4ea254;
+      --green2:  #6bc071;
+      --cream:   #e8e5dd;
+      --bg:      #11170f;
+      --surface: #1a221a;
+      --text:    #e8e5dd;
+      --danger:  #e36a6a;
+      --muted:   #9a9489;
+      --line:    #2b3428;
+      --pill-ok-bg: #1f3221;
+      --pill-ok-fg: #8bd890;
+      --pill-warn-bg: #332a12;
+      --pill-warn-fg: #e4c06c;
+      --pill-bad-bg: #3a1f1f;
+      --pill-bad-fg: #e88686;
+      --shadow:  0 1px 3px rgba(0,0,0,.4);
+    }
   }
   html, body { height: 100%; margin: 0; }
   body {
     font-family: -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
-    background: var(--cream);
-    color: #1a1a1a;
+    background: var(--bg);
+    color: var(--text);
     -webkit-font-smoothing: antialiased;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     overscroll-behavior: none;
@@ -40,9 +70,19 @@
     background: var(--green);
     color: var(--cream);
     border-bottom: 1px solid rgba(0,0,0,.1);
+    display: flex; align-items: center; justify-content: space-between;
   }
   header h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .2px; }
   header .sub { font-size: 11px; opacity: .75; margin-top: 2px; }
+  header .signal-pill {
+    font-size: 11px; font-weight: 600;
+    padding: 4px 9px; border-radius: 999px;
+    background: rgba(255,255,255,.15);
+    white-space: nowrap;
+  }
+  header .signal-pill.ok   { background: rgba(139,216,144,.25); }
+  header .signal-pill.warn { background: rgba(228,192,108,.3); }
+  header .signal-pill.bad  { background: rgba(232,134,134,.3); }
 
   /* View container */
   .views { flex: 1; position: relative; }
@@ -60,23 +100,33 @@
     box-shadow: var(--shadow);
   }
   .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
   .btn-primary { background: var(--green); color: var(--cream); padding: 22px; font-size: 18px; }
-  .btn-secondary { background: #fff; color: var(--green); border: 1px solid var(--line); }
-  .btn-danger { background: #fff; color: var(--danger); border: 1px solid var(--line); }
+  .btn-secondary { background: var(--surface); color: var(--green); border: 1px solid var(--line); }
+  .btn-danger { background: var(--surface); color: var(--danger); border: 1px solid var(--line); }
   .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .btn + .btn { margin-top: 10px; }
   .btn .sub { display: block; font-size: 11px; font-weight: 400; opacity: .75; margin-top: 3px; }
   .btn .mar { color: rgba(244,241,234,.65); font-style: italic; font-weight: 400; font-size: 11px; margin-top: 2px; display: block; }
-  .btn-secondary .mar { color: var(--muted); }
+  .btn-secondary .mar, .btn-danger .mar { color: var(--muted); }
 
   /* Waypoint list */
   .list { margin-top: 18px; }
   .list-label {
     font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
     color: var(--muted); margin: 0 6px 8px 6px; font-weight: 600;
+    display: flex; justify-content: space-between; align-items: center;
   }
+  .search {
+    width: 100%; padding: 10px 14px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--text);
+    font-size: 14px; font-family: inherit;
+    margin-bottom: 10px;
+  }
+  .search:focus { outline: none; border-color: var(--green); }
   .wp {
-    background: #fff;
+    background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 12px;
     padding: 12px 14px;
@@ -85,15 +135,16 @@
     cursor: pointer;
     transition: transform .08s;
   }
-  .wp:active { transform: scale(0.99); background: #faf7ef; }
+  .wp:active { transform: scale(0.99); }
   .wp .name { font-weight: 600; font-size: 15px; }
   .wp .coord { font-size: 11px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .wp .when { font-size: 10px; color: var(--muted); margin-top: 2px; }
   .wp .acc-pill {
     padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
-    background: #eef4ec; color: var(--green2); white-space: nowrap;
+    background: var(--pill-ok-bg); color: var(--pill-ok-fg); white-space: nowrap;
   }
-  .wp .acc-pill.warn { background: #fdf1d9; color: #8a5a00; }
-  .wp .acc-pill.bad  { background: #fae1e1; color: var(--danger); }
+  .wp .acc-pill.warn { background: var(--pill-warn-bg); color: var(--pill-warn-fg); }
+  .wp .acc-pill.bad  { background: var(--pill-bad-bg); color: var(--pill-bad-fg); }
   .empty {
     text-align: center; color: var(--muted); padding: 40px 20px;
     border: 1.5px dashed var(--line); border-radius: 16px; margin-top: 16px;
@@ -104,7 +155,7 @@
   /* Averaging view */
   .av-wrap { display: flex; flex-direction: column; gap: 14px; }
   .name-bar {
-    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
     padding: 14px 16px; text-align: center;
   }
   .name-bar .label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
@@ -117,7 +168,7 @@
   }
   .progress-card .tick { font-size: 54px; font-weight: 200; font-variant-numeric: tabular-nums; letter-spacing: -2px; line-height: 1; }
   .progress-card .tick span { font-size: 18px; opacity: .7; font-weight: 400; }
-  .progress-card .status { margin-top: 6px; font-size: 13px; opacity: .85; }
+  .progress-card .status { margin-top: 6px; font-size: 13px; opacity: .85; min-height: 18px; }
   .progress-bar {
     height: 6px; background: rgba(244,241,234,.2); border-radius: 99px;
     overflow: hidden; margin-top: 14px;
@@ -127,6 +178,8 @@
     transition: width .3s ease;
     border-radius: 99px;
   }
+  .progress-card.warmup { background: #3d6b2f; }
+  .progress-card.warmup .fill { background: #d9e0a3; }
   .progress-card.done { background: #174c1a; }
   .progress-card.done .status { color: #a4d7a8; }
 
@@ -134,31 +187,41 @@
     display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
   }
   .metric {
-    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
     padding: 12px 14px;
   }
   .metric.full { grid-column: span 2; }
   .metric .label { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; font-weight: 600; }
   .metric .value { font-size: 17px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .metric .sub-value { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
   .metric .mar { font-size: 10px; color: var(--muted); font-style: italic; margin-top: 2px; }
 
   .acc-good  { color: var(--green2); }
   .acc-warn  { color: #b97300; }
   .acc-bad   { color: var(--danger); }
+  @media (prefers-color-scheme: dark) {
+    .acc-warn { color: #e4c06c; }
+  }
 
   /* Detail view */
   .detail-card {
-    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
     padding: 18px; margin-bottom: 16px;
   }
-  .detail-card .name { font-size: 22px; font-weight: 700; color: var(--green); margin-bottom: 10px; }
+  .detail-card .name {
+    font-size: 22px; font-weight: 700; color: var(--green); margin-bottom: 10px;
+    cursor: pointer;
+  }
+  .detail-card .name::after {
+    content: " ✎"; font-size: 13px; color: var(--muted); font-weight: 400;
+  }
   .detail-row {
     display: flex; justify-content: space-between; padding: 8px 0;
     border-top: 1px solid var(--line);
     font-size: 14px;
   }
   .detail-row .k { color: var(--muted); }
-  .detail-row .v { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .detail-row .v { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
   .detail-row:first-child { border-top: none; }
 
   /* Dialog overlay */
@@ -170,7 +233,7 @@
   }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   .dialog {
-    background: var(--cream);
+    background: var(--bg);
     width: 100%; max-width: 600px;
     border-radius: 18px 18px 0 0;
     padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
@@ -182,9 +245,9 @@
   .dialog input {
     width: 100%; padding: 14px; font-size: 17px;
     border: 1.5px solid var(--line); border-radius: 10px;
-    background: #fff;
+    background: var(--surface); color: var(--text);
     font-family: inherit;
-    text-align: center; font-weight: 600; color: var(--green);
+    text-align: center; font-weight: 600;
     margin-bottom: 14px;
   }
   .dialog input:focus { outline: none; border-color: var(--green); }
@@ -201,15 +264,6 @@
   }
   @keyframes toastIn { from { transform: translate(-50%, 20px); opacity: 0; } }
   @keyframes toastOut { to { transform: translate(-50%, 20px); opacity: 0; } }
-
-  /* Permission card (first run) */
-  .perm {
-    background: #fff; border: 1px solid var(--line); border-radius: 14px;
-    padding: 18px; text-align: center;
-  }
-  .perm .emoji { font-size: 38px; }
-  .perm h2 { margin: 8px 0 4px; font-size: 18px; color: var(--green); }
-  .perm p { font-size: 13px; color: var(--muted); line-height: 1.4; margin: 0 0 14px; }
 </style>
 </head>
 <body>
@@ -217,8 +271,11 @@
 <div class="app">
 
   <header>
-    <h1>Bhoomi GPS</h1>
-    <div class="sub">60-second GPS averaging · सरासरी GPS</div>
+    <div>
+      <h1>Bhoomi GPS</h1>
+      <div class="sub">60-second GPS averaging · सरासरी GPS</div>
+    </div>
+    <div class="signal-pill" id="home-signal" hidden>— m</div>
   </header>
 
   <div class="views">
@@ -235,14 +292,19 @@
           📤 Export
           <span class="sub">Share waypoints</span>
         </button>
-        <button class="btn btn-danger" id="btn-clear">
-          🗑 Clear all
-          <span class="sub">Delete all</span>
+        <button class="btn btn-secondary" id="btn-import">
+          📥 Import
+          <span class="sub">Restore backup</span>
         </button>
       </div>
 
+      <input id="search" class="search" type="search" placeholder="Search waypoints…" hidden>
+
       <div class="list" id="list-container">
-        <div class="list-label" id="list-label">Saved waypoints</div>
+        <div class="list-label" id="list-label">
+          <span id="list-label-text">Saved waypoints</span>
+          <button id="btn-clear" style="background:none;border:none;color:var(--danger);font-size:11px;cursor:pointer;font-weight:600;letter-spacing:1px" hidden>CLEAR ALL</button>
+        </div>
         <div id="list"></div>
       </div>
     </div>
@@ -256,7 +318,7 @@
         </div>
 
         <div class="progress-card" id="av-progress">
-          <div class="tick"><span id="av-elapsed">0</span><span>/60s</span></div>
+          <div class="tick"><span id="av-remaining">60</span><span>s left</span></div>
           <div class="status" id="av-status">Waiting for GPS signal…</div>
           <div class="progress-bar"><div class="fill" id="av-fill" style="width:0%"></div></div>
         </div>
@@ -280,10 +342,12 @@
           <div class="metric">
             <div class="label">Elevation</div>
             <div class="value" id="av-alt">—</div>
+            <div class="sub-value" id="av-alt-acc">—</div>
           </div>
           <div class="metric">
             <div class="label">Samples</div>
             <div class="value" id="av-samples">0</div>
+            <div class="sub-value" id="av-used">— used</div>
           </div>
 
           <div class="metric full">
@@ -298,9 +362,14 @@
           <span class="mar">हा बिंदू सेव्ह करा</span>
         </button>
 
+        <button class="btn btn-secondary" id="btn-extend" hidden>
+          + 60 seconds more
+          <span class="sub">Keep averaging · आणखी वेळ</span>
+        </button>
+
         <button class="btn btn-secondary" id="btn-stop-save">
           ✓ Stop & save now
-          <span class="sub">Finish early · लवकर थांबा</span>
+          <span class="sub">Needs ≥ 10 samples · लवकर थांबा</span>
         </button>
 
         <button class="btn btn-danger" id="btn-cancel">
@@ -312,11 +381,12 @@
     <!-- ================ DETAIL ================ -->
     <div class="view" id="view-detail" hidden>
       <div class="detail-card">
-        <div class="name" id="d-name">—</div>
+        <div class="name" id="d-name" title="Tap to rename">—</div>
         <div class="detail-row"><span class="k">Latitude</span><span class="v" id="d-lat">—</span></div>
         <div class="detail-row"><span class="k">Longitude</span><span class="v" id="d-lon">—</span></div>
         <div class="detail-row"><span class="k">Elevation</span><span class="v" id="d-alt">—</span></div>
         <div class="detail-row"><span class="k">Mean accuracy</span><span class="v" id="d-acc">—</span></div>
+        <div class="detail-row"><span class="k">Jitter (1σ)</span><span class="v" id="d-jitter">—</span></div>
         <div class="detail-row"><span class="k">Samples</span><span class="v" id="d-samples">—</span></div>
         <div class="detail-row"><span class="k">Saved</span><span class="v" id="d-when">—</span></div>
       </div>
@@ -324,6 +394,10 @@
       <button class="btn btn-primary" id="btn-d-share">
         📤 Share this point
         <span class="mar">हा बिंदू शेअर करा</span>
+      </button>
+      <button class="btn btn-secondary" id="btn-d-maps">
+        🗺 Open in Maps
+        <span class="sub">Google / Apple / OsmAnd</span>
       </button>
       <button class="btn btn-secondary" id="btn-d-copy">
         📋 Copy lat, lon
@@ -341,38 +415,74 @@
 </div>
 
 <script>
+// Global error visibility — if the script crashes on mobile,
+// show the error at the top of the screen instead of a dead page.
+window.addEventListener("error", (e) => {
+  const box = document.createElement("pre");
+  box.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:#9a2e2e;color:#fff;padding:10px;font-size:11px;white-space:pre-wrap;margin:0;max-height:50vh;overflow:auto";
+  box.textContent = "JS ERROR: " + (e.message || e.error) + "\n" + (e.filename || "") + ":" + (e.lineno || "?") + "\n" + (e.error?.stack || "");
+  document.body && document.body.appendChild(box);
+});
+window.addEventListener("unhandledrejection", (e) => {
+  const box = document.createElement("pre");
+  box.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:#9a2e2e;color:#fff;padding:10px;font-size:11px;white-space:pre-wrap;margin:0;max-height:50vh;overflow:auto";
+  box.textContent = "PROMISE ERROR: " + (e.reason?.message || e.reason) + "\n" + (e.reason?.stack || "");
+  document.body && document.body.appendChild(box);
+});
+
 (() => {
+  // ============================================================
+  // CONSTANTS
+  // ============================================================
+  const LS_KEY = "bhoomi-waypoints-v2";
+  const LS_KEY_V1 = "bhoomi-waypoints-v1";
+  const TOTAL_SECONDS = 60;
+  const WARMUP_SECONDS = 10;    // discard samples before this
+  const MIN_SAMPLES_TO_SAVE = 10;
+  const OUTLIER_MAD_MULT = 3;   // reject > 3 × MAD from median
+  const OUTLIER_MIN_COUNT = 10; // only start rejecting after N samples
+
   // ============================================================
   // STATE
   // ============================================================
-  const LS_KEY = "bhoomi-waypoints-v1";
-  const TOTAL_SECONDS = 60;
-
   let waypoints = loadWaypoints();
   let activeDetailId = null;
+  let searchFilter = "";
 
   // Averaging state
-  let samples = [];
+  let samples = [];            // all raw samples (for storage)
   let startedAt = null;
   let finishedAt = null;
   let elapsedSeconds = 0;
+  let totalSeconds = TOTAL_SECONDS;
   let isComplete = false;
   let watchId = null;
   let tickHandle = null;
+  let tickStartMs = null;
   let currentName = "";
+  let wakeLock = null;
+
+  // Home-screen signal preview
+  let homeWatchId = null;
 
   // ============================================================
-  // UTILS
+  // STORAGE
   // ============================================================
   function loadWaypoints() {
     try {
-      const raw = localStorage.getItem(LS_KEY);
+      const raw = localStorage.getItem(LS_KEY) || localStorage.getItem(LS_KEY_V1);
       return raw ? JSON.parse(raw) : [];
     } catch (e) { return []; }
   }
   function saveWaypoints() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(waypoints)); } catch (e) {}
+    try { localStorage.setItem(LS_KEY, JSON.stringify(waypoints)); } catch (e) {
+      toast("Storage full — export & clear to free space");
+    }
   }
+
+  // ============================================================
+  // UTILS
+  // ============================================================
   function uuid() {
     return (crypto.randomUUID && crypto.randomUUID()) ||
       "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
@@ -380,10 +490,24 @@
         return v.toString(16);
       });
   }
-  function fmt6(n) { return (n == null || isNaN(n)) ? "—" : (+n).toFixed(6); }
-  function fmt1(n) { return (n == null || isNaN(n)) ? "—" : (+n).toFixed(1); }
+  const fmt6 = n => (n == null || isNaN(n)) ? "—" : (+n).toFixed(6);
+  const fmt1 = n => (n == null || isNaN(n)) ? "—" : (+n).toFixed(1);
   function fmtDateTime(iso) {
     try { return new Date(iso).toLocaleString(); } catch (e) { return iso; }
+  }
+  function fmtRelTime(iso) {
+    try {
+      const ms = Date.now() - new Date(iso).getTime();
+      const s = Math.floor(ms / 1000);
+      if (s < 60) return "just now";
+      const m = Math.floor(s / 60);
+      if (m < 60) return `${m}m ago`;
+      const h = Math.floor(m / 60);
+      if (h < 24) return `${h}h ago`;
+      const d = Math.floor(h / 24);
+      if (d < 30) return `${d}d ago`;
+      return new Date(iso).toLocaleDateString();
+    } catch (e) { return ""; }
   }
   function csvEscape(s) {
     s = String(s ?? "");
@@ -393,6 +517,9 @@
     return String(s ?? "").replace(/[<>&'"]/g, c => (
       { "<":"&lt;",">":"&gt;","&":"&amp;","'":"&apos;",'"':"&quot;"}[c]
     ));
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   }
   function haptic() {
     try { if (navigator.vibrate) navigator.vibrate(15); } catch(e){}
@@ -407,25 +534,73 @@
     for (const v of document.querySelectorAll(".view")) v.hidden = true;
     document.getElementById(id).hidden = false;
   }
-  function weightedMean(arr, key) {
+
+  // ============================================================
+  // STATS — inverse-variance weighting, MAD outlier rejection
+  // ============================================================
+  function invVarMean(arr, key) {
     if (!arr.length) return NaN;
     let ws = 0, wsum = 0;
     for (const s of arr) {
-      const w = 1 / Math.max(1, s.acc);
+      const acc = Math.max(1, s.acc);
+      const w = 1 / (acc * acc);   // inverse variance
       ws += s[key] * w; wsum += w;
     }
     return wsum > 0 ? ws / wsum : NaN;
   }
   function meanOf(arr, key) {
     if (!arr.length) return NaN;
-    let s = 0; for (const x of arr) s += x[key];
-    return s / arr.length;
+    let s = 0, n = 0;
+    for (const x of arr) {
+      if (x[key] == null || isNaN(x[key])) continue;
+      s += x[key]; n++;
+    }
+    return n ? s / n : NaN;
   }
   function stddev(arr, key, mu) {
     if (arr.length < 2) return NaN;
-    let s = 0; for (const x of arr) s += (x[key] - mu) ** 2;
-    return Math.sqrt(s / (arr.length - 1));
+    let s = 0, n = 0;
+    for (const x of arr) {
+      if (x[key] == null || isNaN(x[key])) continue;
+      s += (x[key] - mu) ** 2; n++;
+    }
+    return n > 1 ? Math.sqrt(s / (n - 1)) : NaN;
   }
+  function median(arr, key) {
+    const vals = arr.map(x => x[key]).filter(v => v != null && !isNaN(v)).sort((a,b)=>a-b);
+    if (!vals.length) return NaN;
+    const m = Math.floor(vals.length / 2);
+    return vals.length % 2 ? vals[m] : (vals[m-1] + vals[m]) / 2;
+  }
+  function mad(arr, key, med) {
+    const devs = arr.map(x => Math.abs(x[key] - med)).filter(v => !isNaN(v)).sort((a,b)=>a-b);
+    if (!devs.length) return NaN;
+    const m = Math.floor(devs.length / 2);
+    return devs.length % 2 ? devs[m] : (devs[m-1] + devs[m]) / 2;
+  }
+
+  /** Return samples used for the weighted mean: post-warmup + outliers rejected. */
+  function usableSamples(all) {
+    // 1. drop warm-up
+    const warm = all.filter(s => (s.tRel ?? 0) >= WARMUP_SECONDS);
+    // if we haven't cleared warmup yet, use everything (UI will show "warming up")
+    const base = warm.length >= 3 ? warm : all;
+    if (base.length < OUTLIER_MIN_COUNT) return base;
+
+    // 2. MAD-based outlier rejection on lat, lon
+    const medLat = median(base, "lat");
+    const medLon = median(base, "lon");
+    const madLat = mad(base, "lat", medLat) || 1e-9;
+    const madLon = mad(base, "lon", medLon) || 1e-9;
+    // 1.4826 * MAD ≈ σ for Gaussian data
+    const thrLat = OUTLIER_MAD_MULT * 1.4826 * madLat;
+    const thrLon = OUTLIER_MAD_MULT * 1.4826 * madLon;
+    return base.filter(s =>
+      Math.abs(s.lat - medLat) <= thrLat &&
+      Math.abs(s.lon - medLon) <= thrLon
+    );
+  }
+
   function accClass(acc) {
     if (acc == null || isNaN(acc)) return "";
     if (acc <= 5)  return "acc-good";
@@ -438,6 +613,7 @@
     if (acc <= 15) return "warn";
     return "bad";
   }
+
   function suggestNextName() {
     if (!waypoints.length) return "GCP-1";
     const last = waypoints[waypoints.length - 1].name;
@@ -447,14 +623,47 @@
   }
 
   // ============================================================
+  // HOME — signal preview
+  // ============================================================
+  function startHomeSignalWatch() {
+    if (!navigator.geolocation || homeWatchId != null) return;
+    const pill = document.getElementById("home-signal");
+    try {
+      homeWatchId = navigator.geolocation.watchPosition(
+        pos => {
+          const a = pos.coords.accuracy;
+          if (a == null) return;
+          pill.hidden = false;
+          pill.textContent = `± ${fmt1(a)} m`;
+          pill.className = "signal-pill " + (a <= 5 ? "ok" : a <= 15 ? "warn" : "bad");
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 }
+      );
+    } catch (e) {}
+  }
+  function stopHomeSignalWatch() {
+    if (homeWatchId != null) {
+      try { navigator.geolocation.clearWatch(homeWatchId); } catch(e){}
+      homeWatchId = null;
+    }
+  }
+
+  // ============================================================
   // HOME VIEW
   // ============================================================
   function renderHome() {
     const list = document.getElementById("list");
     const label = document.getElementById("list-label");
+    const labelText = document.getElementById("list-label-text");
+    const clearBtn = document.getElementById("btn-clear");
+    const searchEl = document.getElementById("search");
     list.innerHTML = "";
+
     if (!waypoints.length) {
       label.style.display = "none";
+      searchEl.hidden = true;
+      clearBtn.hidden = true;
       list.innerHTML = `
         <div class="empty">
           <div class="big">📍</div>
@@ -464,15 +673,32 @@
         </div>`;
       return;
     }
-    label.style.display = "block";
-    label.textContent = `Saved waypoints · सेव्ह केलेले  (${waypoints.length})`;
-    for (const w of waypoints) {
+    label.style.display = "flex";
+    clearBtn.hidden = false;
+    searchEl.hidden = waypoints.length < 5;
+
+    const q = searchFilter.trim().toLowerCase();
+    const filtered = q
+      ? waypoints.filter(w => w.name.toLowerCase().includes(q))
+      : waypoints;
+
+    labelText.textContent = q
+      ? `${filtered.length} / ${waypoints.length} match`
+      : `Saved waypoints · सेव्ह केलेले  (${waypoints.length})`;
+
+    if (!filtered.length) {
+      list.innerHTML = `<div class="empty">No matches for "${escapeHtml(q)}"</div>`;
+      return;
+    }
+
+    for (const w of filtered) {
       const el = document.createElement("div");
       el.className = "wp";
       el.innerHTML = `
         <div>
           <div class="name">${escapeHtml(w.name)}</div>
           <div class="coord">${fmt6(w.latitude)}, ${fmt6(w.longitude)}</div>
+          <div class="when">${fmtRelTime(w.finishedAt)}</div>
         </div>
         <div class="acc-pill ${pillClass(w.meanAccuracy)}">± ${fmt1(w.meanAccuracy)} m</div>`;
       el.onclick = () => openDetail(w.id);
@@ -480,39 +706,30 @@
     }
   }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  }
-
   // ============================================================
-  // NAME DIALOG
+  // DIALOGS
   // ============================================================
-  function promptName() {
+  function promptInput(title, msg, initialValue = "", okLabel = "OK") {
     return new Promise(resolve => {
       const wrap = document.createElement("div");
       wrap.className = "dialog-backdrop";
       wrap.innerHTML = `
-        <div class="dialog" role="dialog">
-          <h2>New waypoint</h2>
-          <div class="msg">नवीन बिंदू — name it (e.g. GCP-1, STAKE-12)</div>
-          <input id="dlg-input" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" value="${suggestNextName()}">
+        <div class="dialog" role="dialog" aria-modal="true">
+          <h2>${escapeHtml(title)}</h2>
+          <div class="msg">${escapeHtml(msg)}</div>
+          <input id="dlg-input" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" value="${escapeHtml(initialValue)}">
           <div class="dialog-buttons">
-            <button class="btn btn-primary" id="dlg-ok">Start 60-sec averaging</button>
+            <button class="btn btn-primary" id="dlg-ok">${escapeHtml(okLabel)}</button>
             <button class="btn btn-secondary" id="dlg-cancel">Cancel</button>
           </div>
         </div>`;
       document.body.appendChild(wrap);
       const input = wrap.querySelector("#dlg-input");
       setTimeout(() => { input.focus(); input.select(); }, 50);
-      wrap.querySelector("#dlg-ok").onclick = () => {
-        const name = input.value.trim();
-        wrap.remove();
-        resolve(name || null);
-      };
-      wrap.querySelector("#dlg-cancel").onclick = () => { wrap.remove(); resolve(null); };
-      input.addEventListener("keydown", e => {
-        if (e.key === "Enter") { wrap.querySelector("#dlg-ok").click(); }
-      });
+      const close = (val) => { wrap.remove(); resolve(val); };
+      wrap.querySelector("#dlg-ok").onclick     = () => close(input.value.trim() || null);
+      wrap.querySelector("#dlg-cancel").onclick = () => close(null);
+      input.addEventListener("keydown", e => { if (e.key === "Enter") close(input.value.trim() || null); });
     });
   }
 
@@ -521,7 +738,7 @@
       const wrap = document.createElement("div");
       wrap.className = "dialog-backdrop";
       wrap.innerHTML = `
-        <div class="dialog" role="dialog">
+        <div class="dialog" role="dialog" aria-modal="true">
           <h2>${escapeHtml(title)}</h2>
           <div class="msg">${escapeHtml(msg)}</div>
           <div class="dialog-buttons">
@@ -535,20 +752,20 @@
     });
   }
 
-  function chooseExport() {
+  function chooseDialog(title, msg, options) {
     return new Promise(resolve => {
       const wrap = document.createElement("div");
       wrap.className = "dialog-backdrop";
+      const btns = options.map(o =>
+        `<button class="btn ${o.cls || "btn-secondary"}" data-c="${o.value}">${o.label}</button>`
+      ).join("");
       wrap.innerHTML = `
-        <div class="dialog" role="dialog">
-          <h2>Export / शेअर</h2>
-          <div class="msg">Pick a format</div>
+        <div class="dialog" role="dialog" aria-modal="true">
+          <h2>${escapeHtml(title)}</h2>
+          <div class="msg">${escapeHtml(msg)}</div>
           <div class="dialog-buttons">
-            <button class="btn btn-primary"   data-c="text">💬 WhatsApp text</button>
-            <button class="btn btn-secondary" data-c="csv">📄 CSV file</button>
-            <button class="btn btn-secondary" data-c="kml">🗺 KML file (Google Earth)</button>
-            <button class="btn btn-secondary" data-c="all">📎 All three</button>
-            <button class="btn btn-danger"    data-c="cancel">Cancel</button>
+            ${btns}
+            <button class="btn btn-danger" data-c="cancel">Cancel</button>
           </div>
         </div>`;
       document.body.appendChild(wrap);
@@ -559,24 +776,36 @@
   }
 
   // ============================================================
-  // AVERAGING FLOW
+  // AVERAGING
   // ============================================================
   async function startNewWaypoint() {
-    const name = await promptName();
+    const name = await promptInput(
+      "New waypoint",
+      "नवीन बिंदू — name it (e.g. GCP-1, STAKE-12)",
+      suggestNextName(),
+      "Start 60-sec averaging"
+    );
     if (!name) return;
     currentName = name;
     samples = [];
     startedAt = new Date().toISOString();
     finishedAt = null;
     elapsedSeconds = 0;
+    totalSeconds = TOTAL_SECONDS;
     isComplete = false;
+
+    stopHomeSignalWatch();
     document.getElementById("av-name").textContent = name;
+    document.getElementById("av-progress").classList.remove("done");
+    document.getElementById("av-progress").classList.add("warmup");
     document.getElementById("btn-save").hidden = true;
+    document.getElementById("btn-extend").hidden = true;
     document.getElementById("btn-stop-save").hidden = false;
     show("view-averaging");
     updateAveragingUI();
     startGPS();
     startTicker();
+    requestWake();
   }
 
   function startGPS() {
@@ -593,15 +822,21 @@
           samples.push({
             lat: c.latitude,
             lon: c.longitude,
-            alt: (c.altitude == null ? 0 : c.altitude),
+            alt: (c.altitude == null || isNaN(c.altitude)) ? null : c.altitude,
+            altAcc: (c.altitudeAccuracy == null || isNaN(c.altitudeAccuracy)) ? null : c.altitudeAccuracy,
             acc: c.accuracy,
             t: Date.now(),
+            tRel: elapsedSeconds,
           });
           updateAveragingUI();
         },
         err => {
           document.getElementById("av-status").textContent =
             "GPS error: " + (err.message || "unknown");
+          if (err.code === err.PERMISSION_DENIED) {
+            toast("Location permission denied");
+            setTimeout(cancelAveraging, 1200);
+          }
         },
         { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 }
       );
@@ -618,12 +853,12 @@
   }
 
   function startTicker() {
-    const startMs = Date.now();
+    tickStartMs = Date.now();
     tickHandle = setInterval(() => {
       if (isComplete) return;
-      elapsedSeconds = Math.min(TOTAL_SECONDS, Math.floor((Date.now() - startMs) / 1000));
+      elapsedSeconds = Math.min(totalSeconds, Math.floor((Date.now() - tickStartMs) / 1000));
       updateAveragingUI();
-      if (elapsedSeconds >= TOTAL_SECONDS) {
+      if (elapsedSeconds >= totalSeconds) {
         completeAveraging();
       }
     }, 250);
@@ -633,48 +868,90 @@
     if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
   }
 
+  function extendAveraging() {
+    if (!isComplete) return;
+    isComplete = false;
+    totalSeconds += 60;
+    tickStartMs = Date.now() - elapsedSeconds * 1000;
+    document.getElementById("av-progress").classList.remove("done");
+    document.getElementById("btn-save").hidden = true;
+    document.getElementById("btn-extend").hidden = true;
+    document.getElementById("btn-stop-save").hidden = false;
+    startGPS();
+    startTicker();
+    requestWake();
+  }
+
   function completeAveraging() {
     if (isComplete) return;
     isComplete = true;
     finishedAt = new Date().toISOString();
     stopGPS();
     stopTicker();
+    releaseWake();
     haptic();
     const card = document.getElementById("av-progress");
+    card.classList.remove("warmup");
     card.classList.add("done");
-    document.getElementById("av-status").textContent = "✓ Complete — tap SAVE THIS POINT · पूर्ण";
-    document.getElementById("btn-save").hidden = false;
+    const used = usableSamples(samples);
+    const mAcc = meanOf(used, "acc");
+    document.getElementById("av-status").textContent =
+      used.length >= MIN_SAMPLES_TO_SAVE
+        ? "✓ Complete — tap SAVE THIS POINT · पूर्ण"
+        : "⚠ Not enough usable samples — try again or extend";
+    document.getElementById("btn-save").hidden = used.length < MIN_SAMPLES_TO_SAVE;
+    document.getElementById("btn-extend").hidden = !(mAcc > 10 || used.length < MIN_SAMPLES_TO_SAVE);
     document.getElementById("btn-stop-save").hidden = true;
     updateAveragingUI();
   }
 
   function updateAveragingUI() {
-    document.getElementById("av-elapsed").textContent = elapsedSeconds;
-    document.getElementById("av-fill").style.width = ((elapsedSeconds / TOTAL_SECONDS) * 100) + "%";
+    const inWarmup = elapsedSeconds < WARMUP_SECONDS && !isComplete;
+    const card = document.getElementById("av-progress");
+    card.classList.toggle("warmup", inWarmup);
+
+    document.getElementById("av-remaining").textContent = Math.max(0, totalSeconds - elapsedSeconds);
+    document.getElementById("av-fill").style.width = ((elapsedSeconds / totalSeconds) * 100) + "%";
     document.getElementById("av-samples").textContent = samples.length;
+
+    const used = usableSamples(samples);
+    document.getElementById("av-used").textContent = `${used.length} used`;
 
     if (!isComplete) {
       document.getElementById("av-status").textContent =
-        samples.length === 0
-          ? "Waiting for GPS signal… सिग्नलची वाट पहा"
-          : `Collecting samples (${TOTAL_SECONDS - elapsedSeconds}s left)`;
+        samples.length === 0 ? "Waiting for GPS signal… सिग्नलची वाट पहा"
+        : inWarmup ? `Warming up… (${WARMUP_SECONDS - elapsedSeconds}s before samples count)`
+        : `Collecting samples (${totalSeconds - elapsedSeconds}s left)`;
     }
 
-    if (samples.length === 0) {
+    // Early-save enable rule
+    const earlyBtn = document.getElementById("btn-stop-save");
+    if (!isComplete) {
+      const ok = used.length >= MIN_SAMPLES_TO_SAVE && elapsedSeconds >= WARMUP_SECONDS;
+      earlyBtn.disabled = !ok;
+      earlyBtn.querySelector(".sub").textContent = ok
+        ? "Finish early · लवकर थांबा"
+        : `Need ≥ ${MIN_SAMPLES_TO_SAVE} samples after warm-up · ${used.length}/${MIN_SAMPLES_TO_SAVE}`;
+    }
+
+    if (used.length === 0) {
       ["av-acc","av-lat","av-lon","av-alt","av-jitter"].forEach(id => {
         document.getElementById(id).textContent = "—";
       });
+      document.getElementById("av-alt-acc").textContent = "—";
       return;
     }
 
-    const wLat = weightedMean(samples, "lat");
-    const wLon = weightedMean(samples, "lon");
-    const wAlt = weightedMean(samples, "alt");
-    const mAcc = meanOf(samples, "acc");
-    const muLat = meanOf(samples, "lat");
-    const muLon = meanOf(samples, "lon");
-    const sdLat = stddev(samples, "lat", muLat);
-    const sdLon = stddev(samples, "lon", muLon);
+    const wLat = invVarMean(used, "lat");
+    const wLon = invVarMean(used, "lon");
+    const altOnly = used.filter(s => s.alt != null);
+    const wAlt = altOnly.length ? invVarMean(altOnly, "alt") : NaN;
+    const mAcc = meanOf(used, "acc");
+    const mAltAcc = meanOf(altOnly.filter(s => s.altAcc != null), "altAcc");
+    const muLat = meanOf(used, "lat");
+    const muLon = meanOf(used, "lon");
+    const sdLat = stddev(used, "lat", muLat);
+    const sdLon = stddev(used, "lon", muLon);
 
     const accEl = document.getElementById("av-acc");
     accEl.textContent = `± ${fmt1(mAcc)} m`;
@@ -686,7 +963,9 @@
 
     document.getElementById("av-lat").textContent = fmt6(wLat);
     document.getElementById("av-lon").textContent = fmt6(wLon);
-    document.getElementById("av-alt").textContent = fmt1(wAlt) + " m";
+    document.getElementById("av-alt").textContent = isNaN(wAlt) ? "—" : fmt1(wAlt) + " m";
+    document.getElementById("av-alt-acc").textContent =
+      isNaN(mAltAcc) ? (altOnly.length ? "" : "no altitude data") : `± ${fmt1(mAltAcc)} m vert`;
 
     if (!isNaN(sdLat) && !isNaN(sdLon) && !isNaN(wLat)) {
       const mPerDegLat = 111320;
@@ -701,27 +980,41 @@
   }
 
   function saveCurrent() {
-    if (!samples.length) { toast("No GPS signal. Cannot save."); return; }
-    const wLat = weightedMean(samples, "lat");
-    const wLon = weightedMean(samples, "lon");
-    const wAlt = weightedMean(samples, "alt");
-    const mAcc = meanOf(samples, "acc");
-    const muLat = meanOf(samples, "lat");
-    const muLon = meanOf(samples, "lon");
-    const sdLat = stddev(samples, "lat", muLat);
-    const sdLon = stddev(samples, "lon", muLon);
+    const used = usableSamples(samples);
+    if (used.length < MIN_SAMPLES_TO_SAVE) {
+      toast(`Need at least ${MIN_SAMPLES_TO_SAVE} samples`); return;
+    }
+    const wLat = invVarMean(used, "lat");
+    const wLon = invVarMean(used, "lon");
+    const altOnly = used.filter(s => s.alt != null);
+    const wAlt = altOnly.length ? invVarMean(altOnly, "alt") : null;
+    const mAcc = meanOf(used, "acc");
+    const mAltAcc = meanOf(altOnly.filter(s => s.altAcc != null), "altAcc");
+    const muLat = meanOf(used, "lat");
+    const muLon = meanOf(used, "lon");
+    const sdLat = stddev(used, "lat", muLat);
+    const sdLon = stddev(used, "lon", muLon);
+    const mPerDegLat = 111320;
+    const mPerDegLon = 111320 * Math.cos(wLat * Math.PI / 180);
+
     const wp = {
       id: uuid(),
       name: currentName,
       latitude: wLat,
       longitude: wLon,
-      elevation: wAlt,
+      elevation: (wAlt == null || isNaN(wAlt)) ? null : wAlt,
+      elevationAccuracy: isNaN(mAltAcc) ? null : mAltAcc,
       meanAccuracy: mAcc,
-      samples: samples.length,
+      samples: used.length,
+      totalSamples: samples.length,
       stdDevLatDeg: sdLat || 0,
       stdDevLonDeg: sdLon || 0,
+      jitterMetersNS: isNaN(sdLat) ? null : sdLat * mPerDegLat,
+      jitterMetersEW: isNaN(sdLon) ? null : sdLon * mPerDegLon,
+      durationSeconds: elapsedSeconds,
       startedAt,
       finishedAt: finishedAt || new Date().toISOString(),
+      rawSamples: samples,     // keep raw for re-analysis
     };
     waypoints.push(wp);
     saveWaypoints();
@@ -730,18 +1023,21 @@
     endAveraging();
     renderHome();
     show("view-home");
+    startHomeSignalWatch();
   }
 
   function cancelAveraging() {
     endAveraging();
     show("view-home");
+    startHomeSignalWatch();
   }
 
   function endAveraging() {
     isComplete = true;
     stopGPS();
     stopTicker();
-    document.getElementById("av-progress").classList.remove("done");
+    releaseWake();
+    document.getElementById("av-progress").classList.remove("done", "warmup");
   }
 
   // ============================================================
@@ -754,11 +1050,29 @@
     document.getElementById("d-name").textContent    = w.name;
     document.getElementById("d-lat").textContent     = fmt6(w.latitude);
     document.getElementById("d-lon").textContent     = fmt6(w.longitude);
-    document.getElementById("d-alt").textContent     = fmt1(w.elevation) + " m";
+    document.getElementById("d-alt").textContent     =
+      w.elevation == null ? "— (no data)"
+      : fmt1(w.elevation) + " m" + (w.elevationAccuracy != null ? ` (± ${fmt1(w.elevationAccuracy)} m)` : "");
     document.getElementById("d-acc").textContent     = "± " + fmt1(w.meanAccuracy) + " m";
-    document.getElementById("d-samples").textContent = w.samples;
+    document.getElementById("d-jitter").textContent  =
+      (w.jitterMetersNS != null && w.jitterMetersEW != null)
+        ? `± ${fmt1(w.jitterMetersNS)} m N/S · ± ${fmt1(w.jitterMetersEW)} m E/W`
+        : "—";
+    document.getElementById("d-samples").textContent =
+      w.totalSamples ? `${w.samples} used · ${w.totalSamples} total` : String(w.samples);
     document.getElementById("d-when").textContent    = fmtDateTime(w.finishedAt);
     show("view-detail");
+  }
+
+  async function renameActive() {
+    const w = waypoints.find(x => x.id === activeDetailId);
+    if (!w) return;
+    const newName = await promptInput("Rename waypoint", "नवीन नाव", w.name, "Rename");
+    if (!newName || newName === w.name) return;
+    w.name = newName;
+    saveWaypoints();
+    document.getElementById("d-name").textContent = newName;
+    toast("Renamed");
   }
 
   async function deleteActive() {
@@ -770,23 +1084,27 @@
       toast("Deleted");
       renderHome();
       show("view-home");
+      startHomeSignalWatch();
     }
   }
 
   // ============================================================
-  // EXPORT
+  // EXPORT — CSV, KML, GPX, GeoJSON, WhatsApp text, JSON backup
   // ============================================================
   function toCSV(list) {
-    const header = "name,latitude,longitude,elevation_m,mean_accuracy_m,samples,stddev_lat_deg,stddev_lon_deg,started_utc,finished_utc";
+    const header = "name,latitude,longitude,elevation_m,elevation_accuracy_m,mean_accuracy_m,jitter_ns_m,jitter_ew_m,samples_used,samples_total,duration_s,started_utc,finished_utc";
     const rows = list.map(w => [
       csvEscape(w.name),
       fmt6(w.latitude),
       fmt6(w.longitude),
-      fmt1(w.elevation),
+      w.elevation == null ? "" : fmt1(w.elevation),
+      w.elevationAccuracy == null ? "" : fmt1(w.elevationAccuracy),
       fmt1(w.meanAccuracy),
+      w.jitterMetersNS == null ? "" : fmt1(w.jitterMetersNS),
+      w.jitterMetersEW == null ? "" : fmt1(w.jitterMetersEW),
       w.samples,
-      (w.stdDevLatDeg ?? ""),
-      (w.stdDevLonDeg ?? ""),
+      w.totalSamples ?? w.samples,
+      w.durationSeconds ?? "",
       w.startedAt,
       w.finishedAt,
     ].join(","));
@@ -794,15 +1112,28 @@
   }
 
   function toKML(list) {
-    const placemarks = list.map(w => `
+    const placemarks = list.map(w => {
+      const coords = w.elevation == null
+        ? `${fmt6(w.longitude)},${fmt6(w.latitude)}`
+        : `${fmt6(w.longitude)},${fmt6(w.latitude)},${fmt1(w.elevation)}`;
+      return `
     <Placemark>
       <name>${xmlEscape(w.name)}</name>
+      <ExtendedData>
+        <Data name="mean_accuracy_m"><value>${fmt1(w.meanAccuracy)}</value></Data>
+        <Data name="samples_used"><value>${w.samples}</value></Data>
+        ${w.elevationAccuracy != null ? `<Data name="elevation_accuracy_m"><value>${fmt1(w.elevationAccuracy)}</value></Data>` : ""}
+        ${w.jitterMetersNS != null ? `<Data name="jitter_ns_m"><value>${fmt1(w.jitterMetersNS)}</value></Data>` : ""}
+        ${w.jitterMetersEW != null ? `<Data name="jitter_ew_m"><value>${fmt1(w.jitterMetersEW)}</value></Data>` : ""}
+        <Data name="finished_utc"><value>${xmlEscape(w.finishedAt)}</value></Data>
+      </ExtendedData>
       <description><![CDATA[samples: ${w.samples}
 mean accuracy: ± ${fmt1(w.meanAccuracy)} m
-elevation: ${fmt1(w.elevation)} m
+elevation: ${w.elevation == null ? "n/a" : fmt1(w.elevation) + " m"}
 finished: ${w.finishedAt}]]></description>
-      <Point><coordinates>${fmt6(w.longitude)},${fmt6(w.latitude)},${fmt1(w.elevation)}</coordinates></Point>
-    </Placemark>`).join("\n");
+      <Point><coordinates>${coords}</coordinates></Point>
+    </Placemark>`;
+    }).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
@@ -812,13 +1143,55 @@ finished: ${w.finishedAt}]]></description>
 </kml>`;
   }
 
+  function toGPX(list) {
+    const wpts = list.map(w => {
+      const ele = w.elevation == null ? "" : `\n    <ele>${fmt1(w.elevation)}</ele>`;
+      return `  <wpt lat="${fmt6(w.latitude)}" lon="${fmt6(w.longitude)}">${ele}
+    <time>${xmlEscape(w.finishedAt)}</time>
+    <name>${xmlEscape(w.name)}</name>
+    <desc>mean accuracy ± ${fmt1(w.meanAccuracy)} m, ${w.samples} samples</desc>
+    <hdop>${(w.meanAccuracy / 5).toFixed(2)}</hdop>
+  </wpt>`;
+    }).join("\n");
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Bhoomi GPS" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Bhoomi Waypoints</name>
+    <time>${new Date().toISOString()}</time>
+  </metadata>
+${wpts}
+</gpx>`;
+  }
+
+  function toGeoJSON(list) {
+    return JSON.stringify({
+      type: "FeatureCollection",
+      features: list.map(w => ({
+        type: "Feature",
+        geometry: {
+          type: "Point",
+          coordinates: w.elevation == null
+            ? [+fmt6(w.longitude), +fmt6(w.latitude)]
+            : [+fmt6(w.longitude), +fmt6(w.latitude), +fmt1(w.elevation)],
+        },
+        properties: {
+          name: w.name,
+          meanAccuracy: w.meanAccuracy,
+          elevationAccuracy: w.elevationAccuracy,
+          samples: w.samples,
+          finishedAt: w.finishedAt,
+        },
+      })),
+    }, null, 2);
+  }
+
   function toWhatsAppText(list) {
     const lines = ["*Bhoomi waypoints*", ""];
     for (const w of list) {
       lines.push(`• ${w.name}`);
       lines.push(`   lat: ${fmt6(w.latitude)}`);
       lines.push(`   lon: ${fmt6(w.longitude)}`);
-      lines.push(`   elev: ${fmt1(w.elevation)} m`);
+      if (w.elevation != null) lines.push(`   elev: ${fmt1(w.elevation)} m`);
       lines.push(`   acc: ± ${fmt1(w.meanAccuracy)} m  (${w.samples} samples)`);
       lines.push("");
     }
@@ -827,26 +1200,20 @@ finished: ${w.finishedAt}]]></description>
     return lines.join("\n");
   }
 
-  async function shareOrDownload(files, text) {
-    // Prefer Web Share API with files (works in iOS Safari 15+)
+  async function shareOrDownload(files, text, filename = "bhoomi-waypoints.txt") {
     if (files && files.length && navigator.canShare && navigator.canShare({ files })) {
       try {
         await navigator.share({ files, title: "Bhoomi waypoints", text });
         return;
-      } catch (e) { /* user cancelled or unsupported */ }
+      } catch (e) {}
     }
-    // Fallback: text-only share
-    if (text && navigator.share) {
-      try {
-        await navigator.share({ title: "Bhoomi waypoints", text });
-        return;
-      } catch (e) { /* user cancelled */ }
+    if (!files?.length && text && navigator.share) {
+      try { await navigator.share({ title: "Bhoomi waypoints", text }); return; } catch (e) {}
     }
-    // Final fallback: download files
     if (files && files.length) {
       for (const f of files) downloadBlob(f, f.name);
     } else if (text) {
-      downloadBlob(new Blob([text], { type: "text/plain" }), "bhoomi-waypoints.txt");
+      downloadBlob(new Blob([text], { type: "text/plain" }), filename);
     }
   }
 
@@ -862,47 +1229,160 @@ finished: ${w.finishedAt}]]></description>
 
   async function doExport(list) {
     if (!list.length) { toast("Nothing to export"); return; }
-    const choice = await chooseExport();
+    const choice = await chooseDialog("Export / शेअर", "Pick a format", [
+      { label: "💬 WhatsApp text",       value: "text", cls: "btn-primary" },
+      { label: "📄 CSV",                 value: "csv"   },
+      { label: "🗺 KML (Google Earth)",  value: "kml"   },
+      { label: "🛰 GPX (Garmin, OsmAnd)",value: "gpx"   },
+      { label: "🌐 GeoJSON",             value: "geojson" },
+      { label: "💾 JSON backup (all)",   value: "backup" },
+    ]);
     if (!choice || choice === "cancel") return;
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const csv = toCSV(list);
-    const kml = toKML(list);
     const txt = toWhatsAppText(list);
-    const csvFile = new File([csv], `bhoomi-waypoints-${stamp}.csv`, { type: "text/csv" });
-    const kmlFile = new File([kml], `bhoomi-waypoints-${stamp}.kml`, { type: "application/vnd.google-earth.kml+xml" });
-    if (choice === "text") await shareOrDownload([], txt);
-    else if (choice === "csv") await shareOrDownload([csvFile], txt);
-    else if (choice === "kml") await shareOrDownload([kmlFile], txt);
-    else if (choice === "all") await shareOrDownload([csvFile, kmlFile], txt);
+
+    if (choice === "text") return shareOrDownload([], txt);
+    if (choice === "csv") {
+      const f = new File([toCSV(list)], `bhoomi-${stamp}.csv`, { type: "text/csv" });
+      return shareOrDownload([f], txt);
+    }
+    if (choice === "kml") {
+      const f = new File([toKML(list)], `bhoomi-${stamp}.kml`, { type: "application/vnd.google-earth.kml+xml" });
+      return shareOrDownload([f], txt);
+    }
+    if (choice === "gpx") {
+      const f = new File([toGPX(list)], `bhoomi-${stamp}.gpx`, { type: "application/gpx+xml" });
+      return shareOrDownload([f], txt);
+    }
+    if (choice === "geojson") {
+      const f = new File([toGeoJSON(list)], `bhoomi-${stamp}.geojson`, { type: "application/geo+json" });
+      return shareOrDownload([f], txt);
+    }
+    if (choice === "backup") {
+      const f = new File([JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), waypoints: list }, null, 2)],
+        `bhoomi-backup-${stamp}.json`, { type: "application/json" });
+      return shareOrDownload([f], "");
+    }
   }
+
+  async function doImport() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/json,.json";
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        const incoming = Array.isArray(data) ? data : data.waypoints;
+        if (!Array.isArray(incoming)) { toast("Not a valid backup file"); return; }
+        if (!await confirmDialog(
+          "Import",
+          `Add ${incoming.length} waypoints to your list? Existing waypoints are kept.`,
+          "Import"
+        )) return;
+        const existingIds = new Set(waypoints.map(w => w.id));
+        for (const w of incoming) {
+          if (!w.id || existingIds.has(w.id)) w.id = uuid();
+          waypoints.push(w);
+        }
+        saveWaypoints();
+        renderHome();
+        toast(`Imported ${incoming.length} waypoints`);
+      } catch (e) {
+        toast("Import failed: " + (e.message || "bad file"));
+      }
+    };
+    input.click();
+  }
+
+  // ============================================================
+  // MAPS LINKS
+  // ============================================================
+  async function openInMaps(w) {
+    const lat = fmt6(w.latitude), lon = fmt6(w.longitude);
+    const choice = await chooseDialog("Open in Maps", "Pick an app", [
+      { label: "🌍 Google Maps", value: "google", cls: "btn-primary" },
+      { label: "🍎 Apple Maps",  value: "apple" },
+      { label: "🧭 OsmAnd",      value: "osmand" },
+      { label: "📍 geo: link",   value: "geo" },
+    ]);
+    if (!choice || choice === "cancel") return;
+    const urls = {
+      google: `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`,
+      apple:  `https://maps.apple.com/?ll=${lat},${lon}&q=${encodeURIComponent(w.name)}`,
+      osmand: `https://osmand.net/go?lat=${lat}&lon=${lon}&z=19`,
+      geo:    `geo:${lat},${lon}?q=${lat},${lon}(${encodeURIComponent(w.name)})`,
+    };
+    window.open(urls[choice], "_blank");
+  }
+
+  // ============================================================
+  // WAKE LOCK
+  // ============================================================
+  async function requestWake() {
+    try {
+      if ("wakeLock" in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { wakeLock = null; });
+      }
+    } catch(e) {}
+  }
+  function releaseWake() {
+    try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch(e) {}
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !isComplete && watchId != null) {
+      requestWake();
+    }
+  });
 
   // ============================================================
   // EVENT BINDINGS
   // ============================================================
   document.getElementById("btn-new").onclick       = startNewWaypoint;
   document.getElementById("btn-save").onclick      = saveCurrent;
+  document.getElementById("btn-extend").onclick    = extendAveraging;
   document.getElementById("btn-stop-save").onclick = () => {
-    if (samples.length === 0) { toast("No GPS signal yet"); return; }
+    const used = usableSamples(samples);
+    if (used.length < MIN_SAMPLES_TO_SAVE) {
+      toast(`Need ≥ ${MIN_SAMPLES_TO_SAVE} samples, have ${used.length}`); return;
+    }
     completeAveraging();
     saveCurrent();
   };
   document.getElementById("btn-cancel").onclick    = cancelAveraging;
   document.getElementById("btn-export").onclick    = () => doExport(waypoints);
+  document.getElementById("btn-import").onclick    = doImport;
   document.getElementById("btn-clear").onclick     = async () => {
-    if (!waypoints.length) { toast("Nothing to clear"); return; }
-    if (await confirmDialog("Clear all?", `Delete all ${waypoints.length} waypoints? This cannot be undone.`, "Delete all", true)) {
+    if (!waypoints.length) return;
+    if (await confirmDialog(
+      "Clear all?",
+      `Delete all ${waypoints.length} waypoints? This cannot be undone. Tip: export a JSON backup first.`,
+      "Delete all",
+      true
+    )) {
       waypoints = [];
       saveWaypoints();
       renderHome();
       toast("Cleared");
     }
   };
+  document.getElementById("search").oninput = (e) => {
+    searchFilter = e.target.value;
+    renderHome();
+  };
 
+  document.getElementById("d-name").onclick      = renameActive;
   document.getElementById("btn-d-share").onclick = () => {
     const w = waypoints.find(x => x.id === activeDetailId);
     if (w) doExport([w]);
   };
-  document.getElementById("btn-d-copy").onclick = async () => {
+  document.getElementById("btn-d-maps").onclick  = () => {
+    const w = waypoints.find(x => x.id === activeDetailId);
+    if (w) openInMaps(w);
+  };
+  document.getElementById("btn-d-copy").onclick  = async () => {
     const w = waypoints.find(x => x.id === activeDetailId);
     if (!w) return;
     const text = `${fmt6(w.latitude)}, ${fmt6(w.longitude)}`;
@@ -910,7 +1390,6 @@ finished: ${w.finishedAt}]]></description>
       await navigator.clipboard.writeText(text);
       toast("Copied to clipboard");
     } catch (e) {
-      // Fallback for non-secure contexts
       const ta = document.createElement("textarea");
       ta.value = text; document.body.appendChild(ta);
       ta.select(); document.execCommand("copy"); ta.remove();
@@ -918,47 +1397,22 @@ finished: ${w.finishedAt}]]></description>
     }
   };
   document.getElementById("btn-d-delete").onclick = deleteActive;
-  document.getElementById("btn-d-back").onclick   = () => { show("view-home"); };
-
-  // Keep the screen awake during averaging (best-effort)
-  let wakeLock = null;
-  async function requestWake() {
-    try {
-      if ("wakeLock" in navigator) {
-        wakeLock = await navigator.wakeLock.request("screen");
-      }
-    } catch(e) {}
-  }
-  function releaseWake() {
-    try { wakeLock && wakeLock.release(); wakeLock = null; } catch(e) {}
-  }
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && !isComplete && watchId != null) {
-      requestWake();
-    }
-  });
-  const origStart = startNewWaypoint;
-  // wrap to request wake lock when averaging starts
-  startNewWaypoint = async function() {
-    await origStart();
-    requestWake();
-  };
-  // Rebind after wrap
-  document.getElementById("btn-new").onclick = startNewWaypoint;
-
-  const origSave = saveCurrent;
-  saveCurrent = function() { releaseWake(); origSave(); };
-  document.getElementById("btn-save").onclick = saveCurrent;
-
-  const origCancel = cancelAveraging;
-  cancelAveraging = function() { releaseWake(); origCancel(); };
-  document.getElementById("btn-cancel").onclick = cancelAveraging;
+  document.getElementById("btn-d-back").onclick   = () => { show("view-home"); startHomeSignalWatch(); };
 
   // ============================================================
   // INIT
   // ============================================================
   renderHome();
   show("view-home");
+  // Defer signal watch until first user interaction — avoids auto-prompting
+  // for location permission on page load (which can hang on file:// URLs).
+  const armSignal = () => {
+    startHomeSignalWatch();
+    document.removeEventListener("pointerdown", armSignal);
+    document.removeEventListener("keydown", armSignal);
+  };
+  document.addEventListener("pointerdown", armSignal, { once: true });
+  document.addEventListener("keydown", armSignal, { once: true });
 })();
 </script>
 </body>
