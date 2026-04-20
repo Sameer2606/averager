@@ -53,17 +53,18 @@
       --shadow:  0 1px 3px rgba(0,0,0,.4);
     }
   }
-  html, body { margin: 0; min-height: 100%; }
+  html, body { height: 100%; margin: 0; }
   body {
     font-family: -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
     -webkit-font-smoothing: antialiased;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overscroll-behavior: none;
     user-select: none;
     -webkit-user-select: none;
   }
-  .app { max-width: 600px; margin: 0 auto; }
+  .app { max-width: 600px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
   header {
     padding: 14px 16px 10px;
     background: var(--green);
@@ -84,8 +85,8 @@
   header .signal-pill.bad  { background: rgba(232,134,134,.3); }
 
   /* View container */
-  .views { position: relative; }
-  .view { padding: 16px; }
+  .views { flex: 1; position: relative; }
+  .view { position: absolute; inset: 0; padding: 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .view[hidden] { display: none; }
 
   /* Buttons */
@@ -1077,6 +1078,7 @@ document.getElementById("av-name").textContent = name;
       toast("Deleted");
       renderHome();
       show("view-home");
+      startHomeSignalWatch();
     }
   }
 
@@ -1310,24 +1312,18 @@ ${wpts}
   }
 
   // ============================================================
-  // WAKE LOCK  (fully defensive — iOS can reject at any time)
+  // WAKE LOCK
   // ============================================================
-  function requestWake() {
-    if (!("wakeLock" in navigator) || wakeLock) return;
+  async function requestWake() {
     try {
-      Promise.resolve(navigator.wakeLock.request("screen"))
-        .then(sentinel => {
-          wakeLock = sentinel;
-          try { sentinel.addEventListener("release", () => { wakeLock = null; }); } catch(e){}
-        })
-        .catch(() => {}); // iOS NotAllowedError etc — silently ignore
-    } catch (e) {}
+      if ("wakeLock" in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { wakeLock = null; });
+      }
+    } catch(e) {}
   }
   function releaseWake() {
-    const wl = wakeLock;
-    wakeLock = null;
-    if (!wl) return;
-    try { Promise.resolve(wl.release()).catch(() => {}); } catch (e) {}
+    try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch(e) {}
   }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && !isComplete && watchId != null) {
@@ -1401,3 +1397,8 @@ ${wpts}
   // INIT
   // ============================================================
   renderHome();
+  show("view-home");
+})();
+</script>
+</body>
+</html>
