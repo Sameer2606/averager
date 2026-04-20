@@ -275,7 +275,6 @@
       <h1>Bhoomi GPS</h1>
       <div class="sub">60-second GPS averaging · सरासरी GPS</div>
     </div>
-    <div class="signal-pill" id="home-signal" hidden>— m</div>
   </header>
 
   <div class="views">
@@ -462,9 +461,6 @@ window.addEventListener("unhandledrejection", (e) => {
   let currentName = "";
   let wakeLock = null;
 
-  // Home-screen signal preview
-  let homeWatchId = null;
-
   // ============================================================
   // STORAGE
   // ============================================================
@@ -623,33 +619,6 @@ window.addEventListener("unhandledrejection", (e) => {
   }
 
   // ============================================================
-  // HOME — signal preview
-  // ============================================================
-  function startHomeSignalWatch() {
-    if (!navigator.geolocation || homeWatchId != null) return;
-    const pill = document.getElementById("home-signal");
-    try {
-      homeWatchId = navigator.geolocation.watchPosition(
-        pos => {
-          const a = pos.coords.accuracy;
-          if (a == null) return;
-          pill.hidden = false;
-          pill.textContent = `± ${fmt1(a)} m`;
-          pill.className = "signal-pill " + (a <= 5 ? "ok" : a <= 15 ? "warn" : "bad");
-        },
-        () => {},
-        { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 }
-      );
-    } catch (e) {}
-  }
-  function stopHomeSignalWatch() {
-    if (homeWatchId != null) {
-      try { navigator.geolocation.clearWatch(homeWatchId); } catch(e){}
-      homeWatchId = null;
-    }
-  }
-
-  // ============================================================
   // HOME VIEW
   // ============================================================
   function renderHome() {
@@ -794,8 +763,7 @@ window.addEventListener("unhandledrejection", (e) => {
     totalSeconds = TOTAL_SECONDS;
     isComplete = false;
 
-    stopHomeSignalWatch();
-    document.getElementById("av-name").textContent = name;
+document.getElementById("av-name").textContent = name;
     document.getElementById("av-progress").classList.remove("done");
     document.getElementById("av-progress").classList.add("warmup");
     document.getElementById("btn-save").hidden = true;
@@ -1023,13 +991,11 @@ window.addEventListener("unhandledrejection", (e) => {
     endAveraging();
     renderHome();
     show("view-home");
-    startHomeSignalWatch();
   }
 
   function cancelAveraging() {
     endAveraging();
     show("view-home");
-    startHomeSignalWatch();
   }
 
   function endAveraging() {
@@ -1397,22 +1363,13 @@ ${wpts}
     }
   };
   document.getElementById("btn-d-delete").onclick = deleteActive;
-  document.getElementById("btn-d-back").onclick   = () => { show("view-home"); startHomeSignalWatch(); };
+  document.getElementById("btn-d-back").onclick   = () => { show("view-home"); };
 
   // ============================================================
   // INIT
   // ============================================================
   renderHome();
   show("view-home");
-  // Defer signal watch until first user interaction — avoids auto-prompting
-  // for location permission on page load (which can hang on file:// URLs).
-  const armSignal = () => {
-    startHomeSignalWatch();
-    document.removeEventListener("pointerdown", armSignal);
-    document.removeEventListener("keydown", armSignal);
-  };
-  document.addEventListener("pointerdown", armSignal, { once: true });
-  document.addEventListener("keydown", armSignal, { once: true });
 })();
 </script>
 </body>
