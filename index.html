@@ -440,6 +440,8 @@ window.addEventListener("unhandledrejection", (e) => {
   const MIN_SAMPLES_TO_SAVE = 10;
   const OUTLIER_MAD_MULT = 3;   // reject > 3 × MAD from median
   const OUTLIER_MIN_COUNT = 10; // only start rejecting after N samples
+  const ACC_THRESHOLD_M = 25;   // reject Wi-Fi/cell reads (typically > 30 m)
+  const WEAK_WARN_SECONDS = 30; // show "move to open sky" after this many s with no usable samples
 
   // ============================================================
   // STATE
@@ -575,12 +577,14 @@ window.addEventListener("unhandledrejection", (e) => {
     return devs.length % 2 ? devs[m] : (devs[m-1] + devs[m]) / 2;
   }
 
-  /** Return samples used for the weighted mean: post-warmup + outliers rejected. */
+  /** Return samples used for the weighted mean: accuracy filter + post-warmup + outliers rejected. */
   function usableSamples(all) {
+    // 0. reject Wi-Fi / cell-tower reads (always worse than GNSS)
+    const accOK = all.filter(s => s.acc <= ACC_THRESHOLD_M);
     // 1. drop warm-up
-    const warm = all.filter(s => (s.tRel ?? 0) >= WARMUP_SECONDS);
-    // if we haven't cleared warmup yet, use everything (UI will show "warming up")
-    const base = warm.length >= 3 ? warm : all;
+    const warm = accOK.filter(s => (s.tRel ?? 0) >= WARMUP_SECONDS);
+    // if we haven't cleared warmup yet, use whatever passed the accuracy filter
+    const base = warm.length >= 3 ? warm : accOK;
     if (base.length < OUTLIER_MIN_COUNT) return base;
 
     // 2. MAD-based outlier rejection on lat, lon
@@ -863,10 +867,19 @@ document.getElementById("av-name").textContent = name;
     card.classList.add("done");
     const used = usableSamples(samples);
     const mAcc = meanOf(used, "acc");
-    document.getElementById("av-status").textContent =
-      used.length >= MIN_SAMPLES_TO_SAVE
-        ? "✓ Complete — tap SAVE THIS POINT · पूर्ण"
-        : "⚠ Not enough usable samples — try again or extend";
+    const accOK = samples.filter(s => s.acc <= ACC_THRESHOLD_M);
+    const rejectedWeak = samples.length - accOK.length;
+    let doneMsg;
+    if (used.length >= MIN_SAMPLES_TO_SAVE) {
+      doneMsg = rejectedWeak > 0
+        ? `✓ Complete — ${rejectedWeak} weak read(s) filtered out`
+        : "✓ Complete — tap SAVE THIS POINT · पूर्ण";
+    } else if (accOK.length === 0 && samples.length > 0) {
+      doneMsg = "⚠ No satellite fix ever acquired — move to open sky and try again";
+    } else {
+      doneMsg = "⚠ Not enough usable samples — try again or extend";
+    }
+    document.getElementById("av-status").textContent = doneMsg;
     document.getElementById("btn-save").hidden = used.length < MIN_SAMPLES_TO_SAVE;
     document.getElementById("btn-extend").hidden = !(mAcc > 10 || used.length < MIN_SAMPLES_TO_SAVE);
     document.getElementById("btn-stop-save").hidden = true;
@@ -882,14 +895,29 @@ document.getElementById("av-name").textContent = name;
     document.getElementById("av-fill").style.width = ((elapsedSeconds / totalSeconds) * 100) + "%";
     document.getElementById("av-samples").textContent = samples.length;
 
+    const accOK = samples.filter(s => s.acc <= ACC_THRESHOLD_M);
+    const rejectedWeak = samples.length - accOK.length;
     const used = usableSamples(samples);
-    document.getElementById("av-used").textContent = `${used.length} used`;
+    document.getElementById("av-used").textContent =
+      rejectedWeak > 0
+        ? `${used.length} used · ${rejectedWeak} weak rejected`
+        : `${used.length} used`;
 
     if (!isComplete) {
-      document.getElementById("av-status").textContent =
-        samples.length === 0 ? "Waiting for GPS signal… सिग्नलची वाट पहा"
-        : inWarmup ? `Warming up… (${WARMUP_SECONDS - elapsedSeconds}s before samples count)`
-        : `Collecting samples (${totalSeconds - elapsedSeconds}s left)`;
+      let msg;
+      if (samples.length === 0) {
+        msg = "Waiting for GPS signal… सिग्नलची वाट पहा";
+      } else if (accOK.length === 0) {
+        // every reading so far was Wi-Fi/cell coarse position
+        msg = elapsedSeconds >= WEAK_WARN_SECONDS
+          ? "⚠ No satellite lock yet — move to open sky · मोकळ्या जागेत जा"
+          : "Weak signal (Wi-Fi position) — waiting for satellite fix…";
+      } else if (inWarmup) {
+        msg = `Warming up… (${WARMUP_SECONDS - elapsedSeconds}s before samples count)`;
+      } else {
+        msg = `Collecting samples (${totalSeconds - elapsedSeconds}s left)`;
+      }
+      document.getElementById("av-status").textContent = msg;
     }
 
     // Early-save enable rule
